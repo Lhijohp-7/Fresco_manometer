@@ -1,0 +1,26 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#17152b">
+  <title>Fresco Manometer</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div id="game">
+    <h1>FRESCO MANOMETER</h1>
+    <p>A Renaissance Pressure Adventure</p>
+
+    <main id="game-screen">
+      <h2>THE MASTER'S WORKSHOP</h2>
+      <p>Restore balance. Protect the masterpiece.</p>
+      <button id="startButton">START ADVENTURE</button>
+    </main>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
