@@ -2,113 +2,215 @@
 "use strict";
 
 // FRESCO MANOMETER
-// Commit 11: Five-Level Selection System
+// Commit 12: Core Pressure Simulation
 
 const Game = {
   currentLevel: 1,
-  totalLevels: 5,
+  timer: 90,
+  score: 0,
+  leftPressure: 30,
+  rightPressure: 70,
+  running: false,
+  interval: null,
 
   levels: [
-    { name: "THE RENAISSANCE DOME", difficulty: "BEGINNER" },
-    { name: "THE GRAND SCAFFOLD", difficulty: "EASY" },
-    { name: "THE MOSAIC GALLERY", difficulty: "INTERMEDIATE" },
-    { name: "THE ROYAL FRESCO HALL", difficulty: "ADVANCED" },
-    { name: "THE MASTERPIECE CHAMBER", difficulty: "MASTER" }
+    { name: "THE RENAISSANCE DOME", time: 90, target: 50, speed: 1 },
+    { name: "THE GRAND SCAFFOLD", time: 85, target: 55, speed: 1.3 },
+    { name: "THE MOSAIC GALLERY", time: 80, target: 50, speed: 1.6 },
+    { name: "THE ROYAL FRESCO HALL", time: 75, target: 60, speed: 1.9 },
+    { name: "THE MASTERPIECE CHAMBER", time: 70, target: 50, speed: 2.2 }
   ],
 
   showLevels() {
+    this.stopTimer();
+
     const screen = document.getElementById("game-screen");
 
     screen.innerHTML = `
-      <div style="max-width:700px;margin:auto;padding:30px 15px;text-align:center;">
-        <p style="color:#c5a56b;letter-spacing:4px;">CHOOSE YOUR EXPEDITION</p>
-        <h1 style="color:#e8d8b5;font-family:Georgia,serif;">FIVE GREAT CHALLENGES</h1>
-        <p style="color:#c5c9c4;">Each chamber tests your precision and patience.</p>
-
-        <div id="levelList" style="display:grid;gap:12px;margin:30px 0;"></div>
-
-        <button id="levelBack"
-          style="padding:13px 25px;background:transparent;color:#d5b878;border:1px solid #9b8050;cursor:pointer;">
-          BACK TO MAIN MENU
-        </button>
+      <div class="game-panel">
+        <p class="game-eyebrow">THE MASTER'S EXPEDITION</p>
+        <h1>FIVE GREAT CHALLENGES</h1>
+        <p>Select a chamber to begin your restoration.</p>
+        <div id="levelList" class="level-list"></div>
+        <button id="levelBack" class="secondary-button">MAIN MENU</button>
       </div>
     `;
 
-    const list = document.getElementById("levelList");
-
     this.levels.forEach((level, index) => {
-      const number = index + 1;
       const button = document.createElement("button");
-
+      button.className = "level-button";
       button.innerHTML = `
-        <span style="color:#c5a56b;">LEVEL 0${number}</span><br>
-        <strong>${level.name}</strong><br>
-        <small>${level.difficulty}</small>
+        <span>LEVEL 0${index + 1}</span>
+        <strong>${level.name}</strong>
+        <small>${["BEGINNER", "EASY", "INTERMEDIATE", "ADVANCED", "MASTER"][index]}</small>
       `;
-
-      button.style.cssText = `
-        padding:18px;
-        background:#172a2b;
-        color:#e8d8b5;
-        border:1px solid #9b8050;
-        border-radius:5px;
-        cursor:pointer;
-        line-height:1.8;
-      `;
-
       button.addEventListener("click", () => {
-        this.currentLevel = number;
-        this.showBriefing();
+        this.currentLevel = index + 1;
+        this.startLevel();
       });
-
-      list.appendChild(button);
+      document.getElementById("levelList").appendChild(button);
     });
 
-    document.getElementById("levelBack").addEventListener("click", () => {
-      location.reload();
+    document.getElementById("levelBack").addEventListener("click", () => location.reload());
+  },
+
+  startLevel() {
+    const level = this.levels[this.currentLevel - 1];
+
+    this.stopTimer();
+    this.timer = level.time;
+    this.score = 0;
+    this.leftPressure = 30;
+    this.rightPressure = 70;
+    this.running = true;
+
+    document.getElementById("game-screen").innerHTML = `
+      <div class="game-panel">
+        <p class="game-eyebrow">LEVEL 0${this.currentLevel} · RESTORATION IN PROGRESS</p>
+        <h1>${level.name}</h1>
+
+        <div class="game-stats">
+          <div>TIME <strong id="timerValue">${this.timer}</strong></div>
+          <div>SCORE <strong id="scoreValue">0</strong></div>
+          <div>TARGET <strong>${level.target}</strong></div>
+        </div>
+
+        <p class="instruction">Balance both chambers. Bring their pressure close to the target.</p>
+
+        <div class="chambers">
+          <div class="chamber">
+            <h3>CHAMBER A</h3>
+            <div class="pressure-tank">
+              <div id="leftLiquid" class="liquid"></div>
+            </div>
+            <strong id="leftValue">30</strong>
+          </div>
+
+          <div class="pipe">⇄</div>
+
+          <div class="chamber">
+            <h3>CHAMBER B</h3>
+            <div class="pressure-tank">
+              <div id="rightLiquid" class="liquid"></div>
+            </div>
+            <strong id="rightValue">70</strong>
+          </div>
+        </div>
+
+        <p id="statusMessage" class="status-message">Adjust the valves to balance the chambers.</p>
+
+        <div class="valve-controls">
+          <button id="leftDown">− A</button>
+          <button id="leftUp">+ A</button>
+          <button id="rightDown">− B</button>
+          <button id="rightUp">+ B</button>
+        </div>
+
+        <button id="pauseButton" class="secondary-button">PAUSE</button>
+        <button id="exitButton" class="secondary-button">EXIT LEVEL</button>
+      </div>
+    `;
+
+    this.bindControls();
+    this.updateDisplay();
+
+    this.interval = setInterval(() => {
+      if (!this.running) return;
+
+      this.timer--;
+      document.getElementById("timerValue").textContent = this.timer;
+
+      if (this.timer <= 0) this.finishLevel(false);
+    }, 1000);
+  },
+
+  bindControls() {
+    const change = (side, amount) => {
+      if (!this.running) return;
+
+      if (side === "left") {
+        this.leftPressure = Math.max(0, Math.min(100, this.leftPressure + amount));
+      } else {
+        this.rightPressure = Math.max(0, Math.min(100, this.rightPressure + amount));
+      }
+
+      this.score += 2;
+      this.updateDisplay();
+    };
+
+    document.getElementById("leftDown").addEventListener("click", () => change("left", -3));
+    document.getElementById("leftUp").addEventListener("click", () => change("left", 3));
+    document.getElementById("rightDown").addEventListener("click", () => change("right", -3));
+    document.getElementById("rightUp").addEventListener("click", () => change("right", 3));
+
+    document.getElementById("pauseButton").addEventListener("click", () => {
+      this.running = !this.running;
+      document.getElementById("pauseButton").textContent = this.running ? "PAUSE" : "RESUME";
+      document.getElementById("statusMessage").textContent =
+        this.running ? "Restoration resumed." : "Restoration paused.";
+    });
+
+    document.getElementById("exitButton").addEventListener("click", () => {
+      this.stopTimer();
+      this.showLevels();
     });
   },
 
-  showBriefing() {
-    const level = this.levels[this.currentLevel - 1];
+  updateDisplay() {
+    document.getElementById("leftValue").textContent = this.leftPressure;
+    document.getElementById("rightValue").textContent = this.rightPressure;
+    document.getElementById("leftLiquid").style.height = this.leftPressure + "%";
+    document.getElementById("rightLiquid").style.height = this.rightPressure + "%";
+    document.getElementById("scoreValue").textContent = this.score;
 
-    document.getElementById("game-screen").innerHTML = `
-      <div style="max-width:650px;margin:auto;padding:35px 20px;text-align:center;">
-        <p style="color:#c5a56b;letter-spacing:4px;">MISSION BRIEFING · LEVEL 0${this.currentLevel}</p>
-        <h1 style="font-family:Georgia,serif;color:#e8d8b5;">${level.name}</h1>
-        <p style="color:#c5c9c4;line-height:1.8;">
-          Restore the pressure balance before the plaster dries.
-          Protect the master's unfinished fresco.
-        </p>
+    const target = this.levels[this.currentLevel - 1].target;
+    const balanced =
+      Math.abs(this.leftPressure - target) <= 5 &&
+      Math.abs(this.rightPressure - target) <= 5;
 
-        <div style="margin:30px auto;padding:22px;border:1px solid #9b8050;border-radius:8px;">
-          <h2 style="color:#d5b878;">YOUR OBJECTIVES</h2>
-          <p>◆ Balance the connected pressure chambers</p>
-          <p>◆ Control the valves carefully</p>
-          <p>◆ Avoid disturbing the sentries</p>
-          <p>◆ Protect the unfinished fresco</p>
-        </div>
+    document.getElementById("statusMessage").textContent = balanced
+      ? "PRESSURE BALANCED — MASTERFUL WORK!"
+      : "Adjust both chambers until they reach the target.";
+      
+    if (balanced) this.finishLevel(true);
+  },
 
-        <p style="color:#c5a56b;">CONTROLS</p>
-        <p style="color:#c5c9c4;">Keyboard / Mouse · Touchscreen</p>
+  finishLevel(success) {
+    if (!this.interval) return;
 
-        <button id="backLevels"
-          style="padding:14px 28px;background:#b3945b;color:#101a20;border:0;border-radius:4px;cursor:pointer;">
-          BACK TO LEVELS
-        </button>
+    this.stopTimer();
+    this.running = false;
+
+    const screen = document.getElementById("game-screen");
+
+    screen.innerHTML = `
+      <div class="game-panel">
+        <p class="game-eyebrow">RESTORATION REPORT</p>
+        <h1>${success ? "MISSION ACCOMPLISHED" : "TIME EXPIRED"}</h1>
+        <p>${success ? "The pressure is balanced. The fresco is safe." : "The plaster has dried. Try the chamber again."}</p>
+        <h2>LEVEL 0${this.currentLevel}</h2>
+        <p>Score: ${this.score}</p>
+        <button id="retryButton" class="primary-button">${success ? "CONTINUE" : "TRY AGAIN"}</button>
+        <button id="levelsButton" class="secondary-button">LEVEL SELECTION</button>
       </div>
     `;
 
-    document.getElementById("backLevels").addEventListener("click", () => {
-      this.showLevels();
+    document.getElementById("retryButton").addEventListener("click", () => {
+      if (success && this.currentLevel < this.levels.length) {
+        this.currentLevel++;
+      }
+      this.startLevel();
     });
+
+    document.getElementById("levelsButton").addEventListener("click", () => this.showLevels());
+  },
+
+  stopTimer() {
+    if (this.interval) clearInterval(this.interval);
+    this.interval = null;
   }
 };
 
 document.addEventListener("DOMContentLoaded", () => {
-  const startButton = document.getElementById("startButton");
-
-  if (startButton) {
-    startButton.addEventListener("click", () => Game.showLevels());
-  }
+  document.getElementById("startButton")?.addEventListener("click", () => Game.showLevels());
 });
