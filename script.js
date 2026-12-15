@@ -2,7 +2,7 @@
 "use strict";
 
 // FRESCO MANOMETER
-// Commit 15: Realistic Pressure Instruments
+// Commit 17: Laptop Keyboard Controls
 
 const Game = {
   currentLevel: 1,
@@ -54,6 +54,7 @@ const Game = {
   startLevel() {
     const level = this.levels[this.currentLevel - 1];
     this.stopTimer();
+
     this.timer = level.time;
     this.score = 0;
     this.leftPressure = 30;
@@ -71,7 +72,13 @@ const Game = {
           <div>TARGET<strong>${level.target}</strong></div>
         </div>
 
-        <p class="instruction">Adjust both chambers until they reach the target pressure.</p>
+        <p class="instruction">
+          Adjust both chambers until they reach the target pressure.
+        </p>
+
+        <p class="instruction">
+          KEYBOARD: ← / → for Chamber A · ↓ / ↑ for Chamber B
+        </p>
 
         <div class="chambers">
           <div class="chamber">
@@ -109,7 +116,9 @@ const Game = {
           </div>
         </div>
 
-        <p id="statusMessage" class="status-message">Adjust the valves carefully.</p>
+        <p id="statusMessage" class="status-message">
+          Adjust the valves carefully.
+        </p>
 
         <div class="valve-controls">
           <button id="leftDown">− A</button>
@@ -127,34 +136,45 @@ const Game = {
 
     this.interval = setInterval(() => {
       if (!this.running) return;
+
       this.timer--;
       document.getElementById("timerValue").textContent = this.timer;
+
       if (this.timer <= 0) this.finishLevel(false);
     }, 1000);
   },
 
+  adjustPressure(side, amount) {
+    if (!this.running) return;
+
+    if (side === "left") {
+      this.leftPressure = Math.max(0, Math.min(100, this.leftPressure + amount));
+    } else {
+      this.rightPressure = Math.max(0, Math.min(100, this.rightPressure + amount));
+    }
+
+    this.score += 2;
+    this.updateDisplay();
+  },
+
   bindControls() {
-    const change = (side, amount) => {
-      if (!this.running) return;
+    document.getElementById("leftDown").addEventListener("click", () =>
+      this.adjustPressure("left", -3));
 
-      if (side === "left") {
-        this.leftPressure = Math.max(0, Math.min(100, this.leftPressure + amount));
-      } else {
-        this.rightPressure = Math.max(0, Math.min(100, this.rightPressure + amount));
-      }
+    document.getElementById("leftUp").addEventListener("click", () =>
+      this.adjustPressure("left", 3));
 
-      this.score += 2;
-      this.updateDisplay();
-    };
+    document.getElementById("rightDown").addEventListener("click", () =>
+      this.adjustPressure("right", -3));
 
-    document.getElementById("leftDown").addEventListener("click", () => change("left", -3));
-    document.getElementById("leftUp").addEventListener("click", () => change("left", 3));
-    document.getElementById("rightDown").addEventListener("click", () => change("right", -3));
-    document.getElementById("rightUp").addEventListener("click", () => change("right", 3));
+    document.getElementById("rightUp").addEventListener("click", () =>
+      this.adjustPressure("right", 3));
 
     document.getElementById("pauseButton").addEventListener("click", () => {
       this.running = !this.running;
-      document.getElementById("pauseButton").textContent = this.running ? "PAUSE" : "RESUME";
+      document.getElementById("pauseButton").textContent =
+        this.running ? "PAUSE" : "RESUME";
+
       document.getElementById("statusMessage").textContent =
         this.running ? "Restoration resumed." : "Restoration paused.";
     });
@@ -168,16 +188,23 @@ const Game = {
   updateDisplay() {
     document.getElementById("leftValue").textContent = this.leftPressure;
     document.getElementById("rightValue").textContent = this.rightPressure;
-    document.getElementById("leftLiquid").style.height = this.leftPressure + "%";
-    document.getElementById("rightLiquid").style.height = this.rightPressure + "%";
+
+    document.getElementById("leftLiquid").style.height =
+      this.leftPressure + "%";
+
+    document.getElementById("rightLiquid").style.height =
+      this.rightPressure + "%";
+
     document.getElementById("scoreValue").textContent = this.score;
 
     document.getElementById("leftNeedle").style.transform =
       `rotate(${this.leftPressure * 1.8 - 90}deg)`;
+
     document.getElementById("rightNeedle").style.transform =
       `rotate(${this.rightPressure * 1.8 - 90}deg)`;
 
     const target = this.levels[this.currentLevel - 1].target;
+
     const balanced =
       Math.abs(this.leftPressure - target) <= 5 &&
       Math.abs(this.rightPressure - target) <= 5;
@@ -191,26 +218,41 @@ const Game = {
 
   finishLevel(success) {
     if (!this.interval) return;
+
     this.stopTimer();
     this.running = false;
+
+    const finalLevel = success && this.currentLevel === this.levels.length;
 
     document.getElementById("game-screen").innerHTML = `
       <div class="game-panel">
         <p class="game-eyebrow">RESTORATION REPORT</p>
-        <h1>${success ? "MISSION ACCOMPLISHED" : "TIME EXPIRED"}</h1>
-        <p>${success ? "The pressure is balanced. The fresco is safe." : "The plaster has dried. Try again."}</p>
+        <h1>${finalLevel ? "MASTER RESTORER!" :
+          success ? "MISSION ACCOMPLISHED" : "TIME EXPIRED"}</h1>
+        <p>${finalLevel
+          ? "All five chambers have been successfully restored."
+          : success
+            ? "The pressure is balanced. The fresco is safe."
+            : "The plaster has dried. Try again."}</p>
         <h2>LEVEL 0${this.currentLevel}</h2>
         <p>Score: ${this.score}</p>
-        <button id="retryButton" class="primary-button">${success ? "CONTINUE" : "TRY AGAIN"}</button>
+        <button id="retryButton" class="primary-button">
+          ${finalLevel ? "LEVEL SELECTION" : success ? "CONTINUE" : "TRY AGAIN"}
+        </button>
         <button id="levelsButton" class="secondary-button">LEVEL SELECTION</button>
       </div>`;
 
     document.getElementById("retryButton").addEventListener("click", () => {
-      if (success && this.currentLevel < this.levels.length) this.currentLevel++;
-      this.startLevel();
+      if (finalLevel) {
+        this.showLevels();
+      } else {
+        if (success) this.currentLevel++;
+        this.startLevel();
+      }
     });
 
-    document.getElementById("levelsButton").addEventListener("click", () => this.showLevels());
+    document.getElementById("levelsButton").addEventListener("click", () =>
+      this.showLevels());
   },
 
   stopTimer() {
@@ -220,5 +262,23 @@ const Game = {
 };
 
 document.addEventListener("DOMContentLoaded", () => {
-  document.getElementById("startButton")?.addEventListener("click", () => Game.showLevels());
+  document.getElementById("startButton")?.addEventListener("click", () =>
+    Game.showLevels());
+
+  document.addEventListener("keydown", (event) => {
+    if (!Game.running) return;
+
+    const controls = {
+      ArrowLeft: ["left", -3],
+      ArrowRight: ["left", 3],
+      ArrowDown: ["right", -3],
+      ArrowUp: ["right", 3]
+    };
+
+    const action = controls[event.key];
+    if (!action) return;
+
+    event.preventDefault();
+    Game.adjustPressure(action[0], action[1]);
+  });
 });
