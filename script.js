@@ -2,7 +2,7 @@
 "use strict";
 
 // FRESCO MANOMETER
-// Commit 21: Pressure Warning System
+// Commit 24: Linked Pressure Transfer System
 
 const Game = {
   currentLevel: 1,
@@ -14,6 +14,9 @@ const Game = {
   interval: null,
   soundOn: true,
   audio: null,
+
+  transferRatio: 0.5,
+  lastActionMessage: "",
 
   levels: [
     { name: "THE RENAISSANCE DOME", time: 90, target: 50 },
@@ -61,6 +64,10 @@ const Game = {
 
   playValveSound() {
     this.playTone(420, 0.09, "triangle", 0.035);
+  },
+
+  playTransferSound() {
+    this.playTone(560, 0.13, "sine", 0.045);
   },
 
   playSuccessSound() {
@@ -136,6 +143,7 @@ const Game = {
     this.score = 0;
     this.leftPressure = 30;
     this.rightPressure = 70;
+    this.lastActionMessage = "";
     this.running = true;
 
     document.getElementById("game-screen").innerHTML = `
@@ -151,6 +159,10 @@ const Game = {
 
         <p class="instruction">
           Adjust both chambers until they reach the target pressure.
+        </p>
+
+        <p class="instruction">
+          CONNECTED SYSTEM: Changing one chamber transfers pressure to the other.
         </p>
 
         <p class="instruction">
@@ -229,14 +241,50 @@ const Game = {
   adjustPressure(side, amount) {
     if (!this.running) return;
 
+    const previousLeft = this.leftPressure;
+    const previousRight = this.rightPressure;
+
     if (side === "left") {
-      this.leftPressure = Math.max(0, Math.min(100, this.leftPressure + amount));
+      this.leftPressure = Math.max(
+        0,
+        Math.min(100, this.leftPressure + amount)
+      );
+
+      const actualChange = this.leftPressure - previousLeft;
+      const transfer = Math.round(actualChange * this.transferRatio);
+
+      this.rightPressure = Math.max(
+        0,
+        Math.min(100, this.rightPressure - transfer)
+      );
+
+      if (actualChange === 0) return;
+
+      this.lastActionMessage =
+        `Chamber A adjusted. ${Math.abs(transfer)} pressure transferred to/from Chamber B.`;
     } else {
-      this.rightPressure = Math.max(0, Math.min(100, this.rightPressure + amount));
+      this.rightPressure = Math.max(
+        0,
+        Math.min(100, this.rightPressure + amount)
+      );
+
+      const actualChange = this.rightPressure - previousRight;
+      const transfer = Math.round(actualChange * this.transferRatio);
+
+      this.leftPressure = Math.max(
+        0,
+        Math.min(100, this.leftPressure - transfer)
+      );
+
+      if (actualChange === 0) return;
+
+      this.lastActionMessage =
+        `Chamber B adjusted. ${Math.abs(transfer)} pressure transferred to/from Chamber A.`;
     }
 
     this.score += 2;
     this.playValveSound();
+    this.playTransferSound();
     this.updateDisplay();
   },
 
@@ -325,7 +373,7 @@ const Game = {
 
     document.getElementById("statusMessage").textContent = balanced
       ? "PRESSURE BALANCED — MASTERFUL WORK!"
-      : "Adjust both chambers until they reach the target.";
+      : this.lastActionMessage || "Adjust both chambers until they reach the target.";
 
     if (balanced) this.finishLevel(true);
   },
