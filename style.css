@@ -1,4 +1,6 @@
 
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Montserrat:wght@300;400;500;600&display=swap');
+
 * {
   margin: 0;
   padding: 0;
@@ -6,103 +8,471 @@
 }
 
 :root {
-  --gold: #f6c96b;
-  --cream: #fff0cf;
-  --dark: #17152b;
-  --panel: #252342;
-  --teal: #52d6c5;
+  --gold: #d9b66c;
+  --light-gold: #f1d99d;
+  --cream: #f0e6d1;
+  --teal: #244c4b;
+  --dark: #101a20;
 }
 
 body {
   min-height: 100vh;
-  font-family: Georgia, serif;
+  overflow-x: hidden;
   color: var(--cream);
   background:
-    radial-gradient(ellipse at 50% 0%, #51416c 0%, transparent 55%),
-    linear-gradient(145deg, #17152b, #25213d 55%, #101b2c);
-  overflow-x: hidden;
+    radial-gradient(ellipse at 50% 40%, #29403e 0%, transparent 50%),
+    linear-gradient(135deg, #101a20, #192b2d 55%, #111b22);
+  font-family: 'Montserrat', sans-serif;
+}
+
+.ambient {
+  position: fixed;
+  width: 400px;
+  height: 400px;
+  border-radius: 50%;
+  filter: blur(100px);
+  pointer-events: none;
+  opacity: .12;
+}
+
+.ambient-one {
+  background: #d2a24c;
+  top: 5%;
+  left: -200px;
+}
+
+.ambient-two {
+  background: #319b88;
+  bottom: 0;
+  right: -200px;
 }
 
 #game {
-  width: 100%;
+  position: relative;
   min-height: 100vh;
-  padding: 28px 18px;
-  text-align: center;
-}
-
-h1 {
-  color: var(--gold);
-  font-size: clamp(2rem, 5vw, 3.8rem);
-  letter-spacing: 5px;
-  text-shadow: 0 0 22px #f6c96b55;
-  margin: 20px 0 10px;
-}
-
-#game > p {
-  color: #c8c0d8;
-  letter-spacing: 3px;
-  font-size: 0.9rem;
-}
-
-#game-screen {
-  width: min(900px, 100%);
-  min-height: 420px;
-  margin: 55px auto 20px;
-  padding: 55px 25px;
+  padding: 0 6%;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 25px;
-  background: linear-gradient(145deg, #302c50, #201f39);
-  border: 1px solid #d6b66a66;
-  border-radius: 22px;
-  box-shadow: 0 20px 65px #0006, inset 0 0 35px #ffffff08;
 }
 
-#game-screen h2 {
+.top-bar {
+  width: 100%;
+  min-height: 85px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #d9b66c35;
+}
+
+.brand {
+  font-family: 'Cinzel', serif;
+  font-size: 17px;
+  letter-spacing: 3px;
+  color: var(--light-gold);
+}
+
+.brand span:not(.brand-symbol) {
+  color: #eee4d2;
+}
+
+.brand-symbol {
   color: var(--gold);
-  font-size: clamp(1.4rem, 4vw, 2.3rem);
+  margin-right: 10px;
+}
+
+.edition {
+  color: #b6a98d;
+  font-size: 9px;
   letter-spacing: 2px;
 }
 
-#game-screen p {
-  color: #d6d0e1;
-  font-size: 1.05rem;
+#game-screen {
+  width: min(850px, 100%);
+  padding: 55px 20px 35px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  animation: appear 1s ease both;
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--gold);
+  font-size: 9px;
+  letter-spacing: 3px;
+}
+
+.eyebrow span {
+  width: 35px;
+  height: 1px;
+  background: var(--gold);
+}
+
+h1 {
+  margin-top: 23px;
+  font-family: 'Cinzel', serif;
+  font-size: clamp(35px, 6vw, 65px);
+  line-height: 1.22;
+  font-weight: 500;
+  letter-spacing: 4px;
+  color: #f0e5ce;
+  text-shadow: 0 5px 25px #0008;
+}
+
+h1 span {
+  color: var(--gold);
+}
+
+.intro {
+  margin-top: 18px;
+  color: #c1c5b9;
+  font-size: 13px;
+  line-height: 2;
+  font-weight: 300;
+  letter-spacing: .5px;
+}
+
+.workshop {
+  width: 100%;
+  max-width: 570px;
+  height: 245px;
+  margin-top: 35px;
+  overflow: hidden;
+}
+
+.workshop-frame {
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #d9b66c65;
+  background:
+    linear-gradient(90deg, #111c20, transparent 35%, transparent 65%, #111c20),
+    linear-gradient(180deg, #41534a, #182a2b 75%, #111b20);
+  box-shadow: 0 15px 50px #0007;
+}
+
+.arch {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 2px solid #c5a66c70;
+  border-bottom: none;
+  border-radius: 180px 180px 0 0;
+}
+
+.arch-outer {
+  width: 320px;
+  height: 270px;
+  bottom: -100px;
+}
+
+.arch-inner {
+  width: 260px;
+  height: 225px;
+  bottom: -80px;
+  border-color: #e2c58a45;
+}
+
+.sunlight {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 220px;
+  height: 200px;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse, #e5c67b25, transparent 70%);
+}
+
+.workshop-content {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 35px;
+}
+
+.instrument {
+  width: 130px;
+  height: 130px;
+  padding: 8px;
+  border: 3px solid #b28a49;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #e0c17c, #57401f);
+  box-shadow: 0 0 30px #e2ba6240, inset 0 0 12px #000;
+  animation: instrumentGlow 4s ease-in-out infinite;
+}
+
+.instrument-ring {
+  height: 100%;
+  border-radius: 50%;
+  padding: 5px;
+  background: #202c2c;
+}
+
+.instrument-face {
+  position: relative;
+  height: 100%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #e9dcb9, #b8a77e);
+  overflow: hidden;
+}
+
+.gauge-mark {
+  position: absolute;
+  width: 2px;
+  height: 10px;
+  background: #41372a;
+  top: 8px;
+  left: 50%;
+  transform-origin: 1px 47px;
+}
+
+.mark-one { transform: rotate(-65deg); }
+.mark-two { transform: rotate(-25deg); }
+.mark-three { transform: rotate(25deg); }
+.mark-four { transform: rotate(65deg); }
+
+.gauge-needle {
+  position: absolute;
+  height: 42px;
+  width: 3px;
+  left: calc(50% - 1px);
+  top: 19px;
+  background: #943f34;
+  border-radius: 5px;
+  transform-origin: bottom center;
+  transform: rotate(35deg);
+  animation: needleMove 3s ease-in-out infinite alternate;
+}
+
+.gauge-center {
+  position: absolute;
+  left: calc(50% - 5px);
+  top: 56px;
+  width: 10px;
+  height: 10px;
+  background: #57401f;
+  border: 2px solid #d6b66c;
+  border-radius: 50%;
+}
+
+.gauge-label {
+  position: absolute;
+  bottom: 13px;
+  left: 0;
+  right: 0;
+  font-size: 6px;
+  color: #51432d;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.workshop-caption {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: left;
+  font-family: 'Cinzel', serif;
+  color: var(--light-gold);
+  font-size: 15px;
+  letter-spacing: 2px;
+}
+
+.workshop-caption small {
+  font-family: 'Montserrat', sans-serif;
+  color: #b9b5a5;
+  font-size: 8px;
+  letter-spacing: 1px;
+}
+
+.mission {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-top: 30px;
+  color: var(--gold);
+  font-size: 9px;
+  letter-spacing: 3px;
+}
+
+.mission-line {
+  width: 40px;
+  height: 1px;
+  background: #d9b66c65;
+}
+
+.mission-description {
+  max-width: 460px;
+  margin-top: 12px;
+  color: #c5c6b9;
+  font-size: 12px;
+  line-height: 1.9;
 }
 
 button {
-  border: 1px solid #ffe4a1;
-  border-radius: 30px;
-  padding: 15px 38px;
-  color: #30213a;
-  background: linear-gradient(135deg, #ffe39a, #dcae50);
-  font-size: 1rem;
-  font-weight: bold;
+  margin-top: 27px;
+  min-width: 260px;
+  padding: 16px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  border: 1px solid var(--gold);
+  background: linear-gradient(110deg, #b48b45, #e3c47e, #b48b45);
+  color: #17201e;
+  font-family: 'Cinzel', serif;
+  font-size: 11px;
+  font-weight: 700;
   letter-spacing: 2px;
   cursor: pointer;
-  box-shadow: 0 7px 25px #e9bb5540;
-  transition: transform 0.2s, box-shadow 0.2s;
+  transition: .3s ease;
 }
 
 button:hover {
   transform: translateY(-3px);
-  box-shadow: 0 10px 30px #e9bb5580;
+  box-shadow: 0 8px 30px #d9b66c55;
+  background: linear-gradient(110deg, #d9b66c, #fff0bd, #d9b66c);
 }
 
 button:focus-visible {
-  outline: 3px solid var(--teal);
+  outline: 3px solid #52d6c5;
   outline-offset: 5px;
+}
+
+.button-arrow {
+  font-size: 19px;
+}
+
+.level-preview {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 30px;
+  color: #b6aa91;
+  font-size: 8px;
+  letter-spacing: 2px;
+}
+
+.level-preview span:first-child {
+  color: var(--gold);
+  font-size: 15px;
+}
+
+.preview-line {
+  width: 35px;
+  height: 1px;
+  background: #b6aa9160;
+}
+
+footer {
+  margin-top: auto;
+  padding: 25px 0;
+  color: #858d83;
+  font-size: 8px;
+  letter-spacing: 3px;
+  text-align: center;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes needleMove {
+  from { transform: rotate(-25deg); }
+  to { transform: rotate(35deg); }
+}
+
+@keyframes instrumentGlow {
+  0%, 100% { box-shadow: 0 0 20px #e2ba6225; }
+  50% { box-shadow: 0 0 35px #e2ba6270; }
 }
 
 @media (max-width: 600px) {
   #game {
-    padding: 20px 12px;
+    padding: 0 17px;
+  }
+
+  .top-bar {
+    min-height: 65px;
+  }
+
+  .brand {
+    font-size: 12px;
+    letter-spacing: 1px;
+  }
+
+  .edition {
+    font-size: 7px;
+    letter-spacing: .5px;
   }
 
   #game-screen {
-    min-height: 360px;
-    margin-top: 35px;
-    padding: 35px 18px;
+    padding: 45px 5px 30px;
+  }
+
+  .eyebrow {
+    font-size: 7px;
+    letter-spacing: 1px;
+    gap: 7px;
+  }
+
+  .eyebrow span {
+    width: 15px;
+  }
+
+  h1 {
+    letter-spacing: 2px;
+  }
+
+  .workshop {
+    height: 205px;
+  }
+
+  .workshop-content {
+    gap: 15px;
+  }
+
+  .instrument {
+    width: 105px;
+    height: 105px;
+  }
+
+  .workshop-caption {
+    font-size: 10px;
+    letter-spacing: 1px;
+  }
+
+  .workshop-caption small {
+    font-size: 6px;
+  }
+
+  button {
+    min-width: 240px;
+    padding: 15px 18px;
+  }
+
+  footer {
+    font-size: 7px;
+    letter-spacing: 1px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }
