@@ -2,7 +2,7 @@
 "use strict";
 
 // FRESCO MANOMETER
-// Commit 12: Core Pressure Simulation
+// Commit 14: Animated Pressure Gauges
 
 const Game = {
   currentLevel: 1,
@@ -14,18 +14,17 @@ const Game = {
   interval: null,
 
   levels: [
-    { name: "THE RENAISSANCE DOME", time: 90, target: 50, speed: 1 },
-    { name: "THE GRAND SCAFFOLD", time: 85, target: 55, speed: 1.3 },
-    { name: "THE MOSAIC GALLERY", time: 80, target: 50, speed: 1.6 },
-    { name: "THE ROYAL FRESCO HALL", time: 75, target: 60, speed: 1.9 },
-    { name: "THE MASTERPIECE CHAMBER", time: 70, target: 50, speed: 2.2 }
+    { name: "THE RENAISSANCE DOME", time: 90, target: 50 },
+    { name: "THE GRAND SCAFFOLD", time: 85, target: 55 },
+    { name: "THE MOSAIC GALLERY", time: 80, target: 50 },
+    { name: "THE ROYAL FRESCO HALL", time: 75, target: 60 },
+    { name: "THE MASTERPIECE CHAMBER", time: 70, target: 50 }
   ],
 
   showLevels() {
     this.stopTimer();
 
     const screen = document.getElementById("game-screen");
-
     screen.innerHTML = `
       <div class="game-panel">
         <p class="game-eyebrow">THE MASTER'S EXPEDITION</p>
@@ -33,8 +32,7 @@ const Game = {
         <p>Select a chamber to begin your restoration.</p>
         <div id="levelList" class="level-list"></div>
         <button id="levelBack" class="secondary-button">MAIN MENU</button>
-      </div>
-    `;
+      </div>`;
 
     this.levels.forEach((level, index) => {
       const button = document.createElement("button");
@@ -42,8 +40,7 @@ const Game = {
       button.innerHTML = `
         <span>LEVEL 0${index + 1}</span>
         <strong>${level.name}</strong>
-        <small>${["BEGINNER", "EASY", "INTERMEDIATE", "ADVANCED", "MASTER"][index]}</small>
-      `;
+        <small>${["BEGINNER", "EASY", "INTERMEDIATE", "ADVANCED", "MASTER"][index]}</small>`;
       button.addEventListener("click", () => {
         this.currentLevel = index + 1;
         this.startLevel();
@@ -70,12 +67,12 @@ const Game = {
         <h1>${level.name}</h1>
 
         <div class="game-stats">
-          <div>TIME <strong id="timerValue">${this.timer}</strong></div>
-          <div>SCORE <strong id="scoreValue">0</strong></div>
-          <div>TARGET <strong>${level.target}</strong></div>
+          <div>TIME<strong id="timerValue">${this.timer}</strong></div>
+          <div>SCORE<strong id="scoreValue">0</strong></div>
+          <div>TARGET<strong>${level.target}</strong></div>
         </div>
 
-        <p class="instruction">Balance both chambers. Bring their pressure close to the target.</p>
+        <p class="instruction">Adjust both chambers until they reach the target pressure.</p>
 
         <div class="chambers">
           <div class="chamber">
@@ -84,6 +81,7 @@ const Game = {
               <div id="leftLiquid" class="liquid"></div>
             </div>
             <strong id="leftValue">30</strong>
+            <div class="gauge-readout">PRESSURE</div>
           </div>
 
           <div class="pipe">⇄</div>
@@ -94,10 +92,11 @@ const Game = {
               <div id="rightLiquid" class="liquid"></div>
             </div>
             <strong id="rightValue">70</strong>
+            <div class="gauge-readout">PRESSURE</div>
           </div>
         </div>
 
-        <p id="statusMessage" class="status-message">Adjust the valves to balance the chambers.</p>
+        <p id="statusMessage" class="status-message">Adjust the valves carefully.</p>
 
         <div class="valve-controls">
           <button id="leftDown">− A</button>
@@ -108,18 +107,15 @@ const Game = {
 
         <button id="pauseButton" class="secondary-button">PAUSE</button>
         <button id="exitButton" class="secondary-button">EXIT LEVEL</button>
-      </div>
-    `;
+      </div>`;
 
     this.bindControls();
     this.updateDisplay();
 
     this.interval = setInterval(() => {
       if (!this.running) return;
-
       this.timer--;
       document.getElementById("timerValue").textContent = this.timer;
-
       if (this.timer <= 0) this.finishLevel(false);
     }, 1000);
   },
@@ -164,6 +160,12 @@ const Game = {
     document.getElementById("scoreValue").textContent = this.score;
 
     const target = this.levels[this.currentLevel - 1].target;
+    const leftNeedle = document.getElementById("leftNeedle");
+    const rightNeedle = document.getElementById("rightNeedle");
+
+    if (leftNeedle) leftNeedle.style.transform = `rotate(${this.leftPressure * 1.8 - 90}deg)`;
+    if (rightNeedle) rightNeedle.style.transform = `rotate(${this.rightPressure * 1.8 - 90}deg)`;
+
     const balanced =
       Math.abs(this.leftPressure - target) <= 5 &&
       Math.abs(this.rightPressure - target) <= 5;
@@ -171,7 +173,7 @@ const Game = {
     document.getElementById("statusMessage").textContent = balanced
       ? "PRESSURE BALANCED — MASTERFUL WORK!"
       : "Adjust both chambers until they reach the target.";
-      
+
     if (balanced) this.finishLevel(true);
   },
 
@@ -181,24 +183,19 @@ const Game = {
     this.stopTimer();
     this.running = false;
 
-    const screen = document.getElementById("game-screen");
-
-    screen.innerHTML = `
+    document.getElementById("game-screen").innerHTML = `
       <div class="game-panel">
         <p class="game-eyebrow">RESTORATION REPORT</p>
         <h1>${success ? "MISSION ACCOMPLISHED" : "TIME EXPIRED"}</h1>
-        <p>${success ? "The pressure is balanced. The fresco is safe." : "The plaster has dried. Try the chamber again."}</p>
+        <p>${success ? "The pressure is balanced. The fresco is safe." : "The plaster has dried. Try again."}</p>
         <h2>LEVEL 0${this.currentLevel}</h2>
         <p>Score: ${this.score}</p>
         <button id="retryButton" class="primary-button">${success ? "CONTINUE" : "TRY AGAIN"}</button>
         <button id="levelsButton" class="secondary-button">LEVEL SELECTION</button>
-      </div>
-    `;
+      </div>`;
 
     document.getElementById("retryButton").addEventListener("click", () => {
-      if (success && this.currentLevel < this.levels.length) {
-        this.currentLevel++;
-      }
+      if (success && this.currentLevel < this.levels.length) this.currentLevel++;
       this.startLevel();
     });
 
