@@ -2,7 +2,7 @@
 "use strict";
 
 // FRESCO MANOMETER
-// Commit 28: Pressure Warnings and Blowout Prevention
+// Commit 29: Lime Plaster Drying System
 
 const Game = {
   currentLevel: 1,
@@ -18,6 +18,7 @@ const Game = {
   lastActionMessage: "",
   warningLimit: 75,
   criticalLimit: 90,
+  plasterStage: "FRESH",
 
   levels: [
     { name: "THE RENAISSANCE DOME", time: 90, target: 50, description: "Restore the balance beneath the great Renaissance dome." },
@@ -142,7 +143,7 @@ const Game = {
         <p>${level.description}</p>
 
         <div class="game-stats">
-          <div>TIME<strong>${level.time}s</strong></div>
+          <div>DRYING TIME<strong>${level.time}s</strong></div>
           <div>TARGET<strong>${level.target}</strong></div>
           <div>CHAMBERS<strong>02</strong></div>
         </div>
@@ -151,7 +152,7 @@ const Game = {
           Balance both connected chambers within 5 points of the target.
         </p>
         <p class="instruction">
-          Watch the pressure warnings. Keep both chambers below the critical limit.
+          The lime plaster is drying. Complete the restoration before time runs out.
         </p>
 
         <button id="beginLevelButton" class="primary-button">BEGIN RESTORATION</button>
@@ -176,6 +177,7 @@ const Game = {
     this.leftPressure = 30;
     this.rightPressure = 70;
     this.lastActionMessage = "";
+    this.plasterStage = "FRESH";
     this.running = true;
 
     document.getElementById("game-screen").innerHTML = `
@@ -184,9 +186,22 @@ const Game = {
         <h1>${level.name}</h1>
 
         <div class="game-stats">
-          <div>TIME<strong id="timerValue">${this.timer}</strong></div>
+          <div>PLASTER TIME<strong id="timerValue">${this.timer}</strong></div>
           <div>SCORE<strong id="scoreValue">0</strong></div>
           <div>TARGET<strong>${level.target}</strong></div>
+        </div>
+
+        <div class="plaster-panel" id="plasterPanel">
+          <div class="plaster-heading">
+            <span>LIME PLASTER CONDITION</span>
+            <strong id="plasterStage">FRESH</strong>
+          </div>
+          <div class="plaster-track">
+            <div id="plasterBar" class="plaster-bar"></div>
+          </div>
+          <p id="plasterMessage" class="instruction">
+            Fresh plaster — begin the restoration promptly.
+          </p>
         </div>
 
         <p class="instruction">
@@ -257,6 +272,7 @@ const Game = {
 
     this.bindControls();
     this.updateDisplay();
+    this.updatePlasterDisplay();
 
     this.interval = setInterval(() => {
       if (!this.running) return;
@@ -266,8 +282,46 @@ const Game = {
       const timerElement = document.getElementById("timerValue");
       if (timerElement) timerElement.textContent = this.timer;
 
-      if (this.timer <= 0) this.finishLevel(false);
+      this.updatePlasterDisplay();
+
+      if (this.timer <= 0) {
+        this.finishLevel(false, false, true);
+      }
     }, 1000);
+  },
+
+  updatePlasterDisplay() {
+    const percentage = Math.max(
+      0,
+      (this.timer / this.levels[this.currentLevel - 1].time) * 100
+    );
+
+    const bar = document.getElementById("plasterBar");
+    const stage = document.getElementById("plasterStage");
+    const message = document.getElementById("plasterMessage");
+    const panel = document.getElementById("plasterPanel");
+
+    if (!bar || !stage || !message || !panel) return;
+
+    bar.style.width = percentage + "%";
+
+    panel.classList.remove("plaster-warning", "plaster-critical");
+
+    if (percentage > 60) {
+      this.plasterStage = "FRESH";
+      stage.textContent = "FRESH";
+      message.textContent = "Fresh plaster — begin the restoration promptly.";
+    } else if (percentage > 30) {
+      this.plasterStage = "DRYING";
+      stage.textContent = "DRYING";
+      message.textContent = "The lime plaster is beginning to dry. Work efficiently.";
+      panel.classList.add("plaster-warning");
+    } else {
+      this.plasterStage = "ALMOST DRY";
+      stage.textContent = "ALMOST DRY";
+      message.textContent = "Urgent! The plaster is nearly dry. Finish the restoration!";
+      panel.classList.add("plaster-critical");
+    }
   },
 
   adjustPressure(side, amount) {
@@ -302,7 +356,6 @@ const Game = {
     this.playValveSound();
     this.playTransferSound();
 
-    // Critical pressure causes a blowout.
     if (
       this.leftPressure >= this.criticalLimit ||
       this.rightPressure >= this.criticalLimit
@@ -431,7 +484,7 @@ const Game = {
     }
   },
 
-  finishLevel(success, blowout = false) {
+  finishLevel(success, blowout = false, dryingExpired = false) {
     if (!this.running) return;
 
     this.stopTimer();
@@ -459,7 +512,7 @@ const Game = {
               ? "MISSION ACCOMPLISHED"
               : blowout
                 ? "PRESSURE BLOWOUT!"
-                : "TIME EXPIRED"}
+                : "THE PLASTER HAS DRIED"}
         </h1>
 
         <p>
@@ -469,7 +522,9 @@ const Game = {
               ? `${level.name} has been restored. The pressure is balanced.`
               : blowout
                 ? "The critical pressure limit was exceeded. The restoration system became unstable."
-                : "The restoration time has expired. Review your approach and try again."}
+                : dryingExpired
+                  ? "The lime plaster dried before the restoration could be completed."
+                  : "The restoration could not be completed."}
         </p>
 
         <div class="game-stats">
@@ -483,7 +538,7 @@ const Game = {
             ? "A successful restoration. Your precision has protected the fresco."
             : blowout
               ? "Monitor the warning indicators and reduce pressure before reaching the critical limit."
-              : "The chambers were not balanced before time ran out."}
+              : "Manage your time carefully and finish before the plaster dries."}
         </p>
 
         <button id="retryButton" class="primary-button">
