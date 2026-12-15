@@ -2,7 +2,7 @@
 "use strict";
 
 // FRESCO MANOMETER
-// Commit 24: Linked Pressure Transfer System
+// Commit 25: Level Briefings and Final Restoration Report
 
 const Game = {
   currentLevel: 1,
@@ -14,32 +14,26 @@ const Game = {
   interval: null,
   soundOn: true,
   audio: null,
-
   transferRatio: 0.5,
   lastActionMessage: "",
 
   levels: [
-    { name: "THE RENAISSANCE DOME", time: 90, target: 50 },
-    { name: "THE GRAND SCAFFOLD", time: 85, target: 55 },
-    { name: "THE MOSAIC GALLERY", time: 80, target: 50 },
-    { name: "THE ROYAL FRESCO HALL", time: 75, target: 60 },
-    { name: "THE MASTERPIECE CHAMBER", time: 70, target: 50 }
+    { name: "THE RENAISSANCE DOME", time: 90, target: 50, description: "Restore the balance beneath the great Renaissance dome." },
+    { name: "THE GRAND SCAFFOLD", time: 85, target: 55, description: "Maintain stability while working high above the grand hall." },
+    { name: "THE MOSAIC GALLERY", time: 80, target: 50, description: "Protect the delicate mosaic gallery with precise pressure control." },
+    { name: "THE ROYAL FRESCO HALL", time: 75, target: 60, description: "Restore the royal hall under increasing time pressure." },
+    { name: "THE MASTERPIECE CHAMBER", time: 70, target: 50, description: "Complete the final restoration with master-level precision." }
   ],
 
   initAudio() {
-    const AudioContextClass =
-      window.AudioContext || window.webkitAudioContext;
-
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextClass) return;
-
     if (!this.audio) this.audio = new AudioContextClass();
-
     if (this.audio.state === "suspended") this.audio.resume();
   },
 
   playTone(frequency, duration, type = "sine", volume = 0.07) {
     if (!this.soundOn) return;
-
     this.initAudio();
     if (!this.audio) return;
 
@@ -48,16 +42,11 @@ const Game = {
 
     oscillator.type = type;
     oscillator.frequency.setValueAtTime(frequency, this.audio.currentTime);
-
     gain.gain.setValueAtTime(volume, this.audio.currentTime);
-    gain.gain.exponentialRampToValueAtTime(
-      0.001,
-      this.audio.currentTime + duration
-    );
+    gain.gain.exponentialRampToValueAtTime(0.001, this.audio.currentTime + duration);
 
     oscillator.connect(gain);
     gain.connect(this.audio.destination);
-
     oscillator.start();
     oscillator.stop(this.audio.currentTime + duration);
   },
@@ -83,7 +72,6 @@ const Game = {
 
   toggleSound() {
     this.soundOn = !this.soundOn;
-
     const button = document.getElementById("soundButton");
 
     if (button) {
@@ -125,7 +113,7 @@ const Game = {
       button.addEventListener("click", () => {
         this.currentLevel = index + 1;
         this.initAudio();
-        this.startLevel();
+        this.showBriefing();
       });
 
       document.getElementById("levelList").appendChild(button);
@@ -133,6 +121,43 @@ const Game = {
 
     document.getElementById("levelBack").addEventListener("click", () =>
       location.reload());
+  },
+
+  showBriefing() {
+    const level = this.levels[this.currentLevel - 1];
+
+    document.getElementById("game-screen").innerHTML = `
+      <div class="game-panel">
+        <p class="game-eyebrow">RESTORATION BRIEFING · LEVEL 0${this.currentLevel}</p>
+        <h1>${level.name}</h1>
+        <p>${level.description}</p>
+
+        <div class="game-stats">
+          <div>TIME<strong>${level.time}s</strong></div>
+          <div>TARGET<strong>${level.target}</strong></div>
+          <div>CHAMBERS<strong>02</strong></div>
+        </div>
+
+        <p class="instruction">
+          Balance both connected pressure chambers within 5 points of the target.
+        </p>
+        <p class="instruction">
+          Each valve adjustment transfers pressure through the connecting system.
+        </p>
+
+        <button id="beginLevelButton" class="primary-button">
+          BEGIN RESTORATION
+        </button>
+        <button id="briefingBackButton" class="secondary-button">
+          LEVEL SELECTION
+        </button>
+      </div>`;
+
+    document.getElementById("beginLevelButton").addEventListener("click", () =>
+      this.startLevel());
+
+    document.getElementById("briefingBackButton").addEventListener("click", () =>
+      this.showLevels());
   },
 
   startLevel() {
@@ -158,13 +183,8 @@ const Game = {
         </div>
 
         <p class="instruction">
-          Adjust both chambers until they reach the target pressure.
+          Balance both chambers. Adjusting one chamber transfers pressure to the other.
         </p>
-
-        <p class="instruction">
-          CONNECTED SYSTEM: Changing one chamber transfers pressure to the other.
-        </p>
-
         <p class="instruction">
           KEYBOARD: ← / → for Chamber A · ↓ / ↑ for Chamber B
         </p>
@@ -245,41 +265,27 @@ const Game = {
     const previousRight = this.rightPressure;
 
     if (side === "left") {
-      this.leftPressure = Math.max(
-        0,
-        Math.min(100, this.leftPressure + amount)
-      );
-
+      this.leftPressure = Math.max(0, Math.min(100, this.leftPressure + amount));
       const actualChange = this.leftPressure - previousLeft;
       const transfer = Math.round(actualChange * this.transferRatio);
 
-      this.rightPressure = Math.max(
-        0,
-        Math.min(100, this.rightPressure - transfer)
-      );
+      this.rightPressure = Math.max(0, Math.min(100, this.rightPressure - transfer));
 
       if (actualChange === 0) return;
 
       this.lastActionMessage =
-        `Chamber A adjusted. ${Math.abs(transfer)} pressure transferred to/from Chamber B.`;
+        `Chamber A adjusted. Pressure transfer: ${Math.abs(transfer)} units.`;
     } else {
-      this.rightPressure = Math.max(
-        0,
-        Math.min(100, this.rightPressure + amount)
-      );
-
+      this.rightPressure = Math.max(0, Math.min(100, this.rightPressure + amount));
       const actualChange = this.rightPressure - previousRight;
       const transfer = Math.round(actualChange * this.transferRatio);
 
-      this.leftPressure = Math.max(
-        0,
-        Math.min(100, this.leftPressure - transfer)
-      );
+      this.leftPressure = Math.max(0, Math.min(100, this.leftPressure - transfer));
 
       if (actualChange === 0) return;
 
       this.lastActionMessage =
-        `Chamber B adjusted. ${Math.abs(transfer)} pressure transferred to/from Chamber A.`;
+        `Chamber B adjusted. Pressure transfer: ${Math.abs(transfer)} units.`;
     }
 
     this.score += 2;
@@ -348,11 +354,8 @@ const Game = {
     document.getElementById("leftValue").textContent = this.leftPressure;
     document.getElementById("rightValue").textContent = this.rightPressure;
 
-    document.getElementById("leftLiquid").style.height =
-      this.leftPressure + "%";
-
-    document.getElementById("rightLiquid").style.height =
-      this.rightPressure + "%";
+    document.getElementById("leftLiquid").style.height = this.leftPressure + "%";
+    document.getElementById("rightLiquid").style.height = this.rightPressure + "%";
 
     document.getElementById("scoreValue").textContent = this.score;
 
@@ -390,18 +393,31 @@ const Game = {
     const finalLevel =
       success && this.currentLevel === this.levels.length;
 
+    const level = this.levels[this.currentLevel - 1];
+
     document.getElementById("game-screen").innerHTML = `
       <div class="game-panel">
-        <p class="game-eyebrow">RESTORATION REPORT</p>
+        <p class="game-eyebrow">RESTORATION REPORT · LEVEL 0${this.currentLevel}</p>
         <h1>${finalLevel ? "MASTER RESTORER!" :
           success ? "MISSION ACCOMPLISHED" : "TIME EXPIRED"}</h1>
+
         <p>${finalLevel
           ? "All five chambers have been successfully restored."
           : success
-            ? "The pressure is balanced. The fresco is safe."
-            : "The plaster has dried. Try again."}</p>
-        <h2>LEVEL 0${this.currentLevel}</h2>
-        <p>Score: ${this.score}</p>
+            ? `${level.name} has been restored. The pressure is balanced.`
+            : "The restoration time has expired. Review your approach and try again."}</p>
+
+        <div class="game-stats">
+          <div>FINAL SCORE<strong>${this.score}</strong></div>
+          <div>TIME LEFT<strong>${this.timer}s</strong></div>
+          <div>LEVEL<strong>0${this.currentLevel}</strong></div>
+        </div>
+
+        <p class="instruction">
+          ${success ? "A successful restoration. Your precision has protected the fresco." :
+          "The chambers were not balanced before time ran out."}
+        </p>
+
         <button id="retryButton" class="primary-button">
           ${finalLevel ? "LEVEL SELECTION" : success ? "CONTINUE" : "TRY AGAIN"}
         </button>
@@ -409,10 +425,11 @@ const Game = {
       </div>`;
 
     document.getElementById("retryButton").addEventListener("click", () => {
-      if (finalLevel) this.showLevels();
-      else {
+      if (finalLevel) {
+        this.showLevels();
+      } else {
         if (success) this.currentLevel++;
-        this.startLevel();
+        this.showBriefing();
       }
     });
 
