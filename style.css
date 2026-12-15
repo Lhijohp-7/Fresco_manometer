@@ -1,596 +1,88 @@
 
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700&display=swap');
+/* Commit 15: Pressure Gauge Styling */
 
-:root {
-  --bg: #101a20;
-  --panel: #17282b;
-  --panel-light: #203638;
-  --gold: #c5a56b;
-  --gold-light: #e8d8b5;
-  --ivory: #eee8d9;
-  --muted: #b8c2bd;
-  --emerald: #4e9b79;
-  --border: rgba(197,165,107,.55);
-}
-
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  min-height: 100vh;
-  color: var(--ivory);
-  background:
-    radial-gradient(ellipse at 50% 15%, #29413d 0%, transparent 50%),
-    linear-gradient(145deg, #101a20, #142528 60%, #101a20);
-  font-family: 'Montserrat', sans-serif;
-}
-
-button {
-  font: inherit;
-  transition: background .2s ease, transform .2s ease, border-color .2s ease;
-}
-
-button:hover {
-  transform: translateY(-2px);
-}
-
-button:focus-visible {
-  outline: 2px solid var(--gold-light);
-  outline-offset: 4px;
-}
-
-.ambient {
-  position: fixed;
-  width: 280px;
-  height: 280px;
-  border-radius: 50%;
-  filter: blur(90px);
-  opacity: .12;
-  pointer-events: none;
-}
-
-.ambient-one {
-  background: #4e9b79;
-  top: 5%;
-  left: -100px;
-}
-
-.ambient-two {
-  background: #b28a4c;
-  right: -100px;
-  bottom: 5%;
-}
-
-#game {
-  position: relative;
-  z-index: 1;
-  width: min(1100px, 94%);
-  min-height: 100vh;
-  margin: auto;
-  display: flex;
-  flex-direction: column;
-}
-
-.top-bar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 15px;
-  padding: 25px 0;
-  border-bottom: 1px solid rgba(197,165,107,.25);
-}
-
-.brand {
-  font-family: 'Cinzel', serif;
-  font-size: 17px;
-  letter-spacing: 2px;
-  color: var(--gold-light);
-}
-
-.brand span:last-child {
-  color: var(--gold);
-}
-
-.brand-symbol {
-  color: var(--gold);
-  margin-right: 8px;
-}
-
-.edition,
-footer {
-  color: var(--muted);
-  font-size: 10px;
-  letter-spacing: 2px;
-}
-
-#game-screen {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: 35px 0;
-}
-
-.eyebrow,
-.mission {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  color: var(--gold);
-  font-size: 10px;
-  letter-spacing: 3px;
-  text-align: center;
-}
-
-.eyebrow span,
-.mission-line {
-  width: 35px;
-  height: 1px;
-  background: var(--gold);
-}
-
-#game-screen > h1 {
-  margin: 25px 0 15px;
-  text-align: center;
-  font: 500 clamp(30px, 5vw, 54px)/1.25 'Cinzel', serif;
-  color: var(--ivory);
-}
-
-#game-screen > h1 span {
-  color: var(--gold);
-}
-
-.intro,
-.mission-description {
-  color: var(--muted);
-  text-align: center;
-  line-height: 1.8;
-  font-size: 14px;
-}
-
-.workshop {
-  width: min(550px, 100%);
-  margin: 30px auto;
-}
-
-.workshop-frame {
-  position: relative;
-  min-height: 250px;
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: 180px 180px 8px 8px;
-  background: linear-gradient(145deg, #263d3a, #142323);
-}
-
-.arch {
-  position: absolute;
-  border: 1px solid rgba(197,165,107,.35);
-  border-bottom: 0;
-  border-radius: 180px 180px 0 0;
-}
-
-.arch-outer {
-  inset: 15px 15px 0;
-}
-
-.arch-inner {
-  inset: 32px 32px 0;
-}
-
-.sunlight {
-  position: absolute;
-  top: 0;
-  left: 35%;
-  width: 30%;
-  height: 100%;
-  background: linear-gradient(180deg, rgba(226,192,125,.18), transparent);
-}
-
-.workshop-content {
-  position: relative;
-  z-index: 1;
-  min-height: 250px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 15px;
-}
-
-.instrument-ring {
-  width: 125px;
-  height: 125px;
+.instrument-gauge {
+  width: 145px;
+  margin: 12px auto 18px;
   padding: 9px;
-  border: 3px solid var(--gold);
+  border: 2px solid #b99a61;
   border-radius: 50%;
-  box-shadow: 0 0 25px rgba(197,165,107,.15);
+  background: radial-gradient(circle at 35% 25%, #f1e6c9, #bba77f 75%, #66563d);
+  box-shadow: 0 5px 18px rgba(0,0,0,.4), inset 0 0 8px #69593e;
 }
 
-.instrument-face {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  background: #e6d8b8;
-}
-
-.gauge-mark {
-  position: absolute;
-  width: 3px;
-  height: 10px;
-  left: 50%;
-  top: 8px;
-  background: #55442d;
-  transform-origin: 1px 42px;
-}
-
-.mark-one { transform: rotate(-65deg); }
-.mark-two { transform: rotate(-25deg); }
-.mark-three { transform: rotate(25deg); }
-.mark-four { transform: rotate(65deg); }
-
-.gauge-needle {
-  position: absolute;
-  width: 3px;
-  height: 37px;
-  background: #8d3d35;
-  left: calc(50% - 1px);
-  top: 17px;
-  transform-origin: bottom;
-  transform: rotate(25deg);
-  animation: gauge-sway 3s ease-in-out infinite alternate;
-}
-
-.gauge-center {
-  position: absolute;
-  width: 9px;
-  height: 9px;
-  left: calc(50% - 4px);
-  top: 50%;
-  border-radius: 50%;
-  background: #59442b;
-}
-
-.gauge-label {
-  position: absolute;
-  bottom: 17px;
-  left: 0;
-  right: 0;
-  color: #59442b;
-  text-align: center;
+.gauge-ticks {
+  color: #53432d;
   font-size: 8px;
   font-weight: 700;
-}
-
-@keyframes gauge-sway {
-  from { transform: rotate(-25deg); }
-  to { transform: rotate(25deg); }
-}
-
-.workshop-caption {
   text-align: center;
-  font-family: 'Cinzel', serif;
-  color: var(--gold-light);
-  letter-spacing: 2px;
-  font-size: 12px;
 }
 
-.workshop-caption small {
-  display: block;
-  margin-top: 6px;
-  color: var(--muted);
-  font: 9px 'Montserrat', sans-serif;
-}
-
-.mission {
-  margin-top: 15px;
-}
-
-.mission p {
-  margin: 0;
-}
-
-.mission-description {
-  max-width: 520px;
-  margin: 15px auto 25px;
-}
-
-#startButton,
-.primary-button {
-  display: block;
-  margin: 0 auto;
-  padding: 16px 25px;
-  border: 1px solid var(--gold);
-  border-radius: 3px;
-  background: linear-gradient(120deg, #c5a56b, #e1c58d);
-  color: #172323;
-  font-weight: 700;
-  letter-spacing: 1px;
-  cursor: pointer;
-}
-
-.button-arrow {
-  margin-left: 18px;
-}
-
-.level-preview {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 13px;
-  margin-top: 30px;
-  color: var(--muted);
-  font-size: 9px;
-  letter-spacing: 2px;
-}
-
-.level-preview > span:first-child {
-  color: var(--gold);
-}
-
-.preview-line {
-  width: 35px;
-  height: 1px;
-  background: var(--border);
-}
-
-footer {
-  padding: 20px 0;
-  text-align: center;
-  border-top: 1px solid rgba(197,165,107,.2);
-}
-
-/* GAME SCREENS */
-
-.game-panel {
-  width: min(850px, 100%);
-  margin: auto;
-  padding: 30px 22px;
-  text-align: center;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: rgba(23,40,43,.88);
-  box-shadow: 0 18px 60px rgba(0,0,0,.25);
-}
-
-.game-panel h1,
-.game-panel h2 {
-  font-family: 'Cinzel', serif;
-  color: var(--gold-light);
-}
-
-.game-panel h1 {
-  font-size: clamp(23px, 4vw, 36px);
-}
-
-.game-panel p {
-  color: var(--muted);
-  line-height: 1.7;
-}
-
-.game-eyebrow {
-  color: var(--gold) !important;
-  font-size: 10px;
-  letter-spacing: 3px;
-}
-
-.level-list {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin: 25px 0;
-}
-
-.level-button {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  padding: 20px 12px;
-  border: 1px solid var(--border);
-  border-radius: 5px;
-  background: var(--panel-light);
-  color: var(--ivory);
-  cursor: pointer;
-}
-
-.level-button span,
-.level-button small {
-  color: var(--gold);
-  font-size: 10px;
-  letter-spacing: 2px;
-}
-
-.level-button strong {
-  font-family: 'Cinzel', serif;
-  font-size: 13px;
-}
-
-.level-button:hover {
-  background: #2a4944;
-  border-color: var(--gold);
-}
-
-.secondary-button {
-  margin: 8px;
-  padding: 12px 20px;
-  border: 1px solid var(--border);
-  border-radius: 3px;
-  background: transparent;
-  color: var(--gold-light);
-  cursor: pointer;
-}
-
-.secondary-button:hover {
-  background: var(--panel-light);
-}
-
-.game-stats {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-  margin: 25px 0;
-}
-
-.game-stats div {
-  padding: 15px 8px;
-  border: 1px solid var(--border);
-  background: #122326;
-  color: var(--gold);
-  font-size: 10px;
-  letter-spacing: 2px;
-}
-
-.game-stats strong {
-  display: block;
-  margin-top: 8px;
-  color: var(--ivory);
-  font-size: 22px;
-}
-
-.instruction {
-  margin: 20px 0;
-}
-
-.chambers {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 25px;
-  margin: 25px auto;
-}
-
-.chamber {
-  min-width: 110px;
-  color: var(--gold-light);
-}
-
-.chamber h3 {
-  font: 12px 'Cinzel', serif;
-  letter-spacing: 1px;
-}
-
-.pressure-tank {
+.gauge-dial {
   position: relative;
-  width: 90px;
-  height: 160px;
-  margin: 12px auto;
-  overflow: hidden;
-  border: 3px solid #b9a67e;
-  border-radius: 8px 8px 15px 15px;
-  background: linear-gradient(90deg, #162a2d, #294344, #162a2d);
-  box-shadow: inset 0 0 18px #071416;
+  width: 112px;
+  height: 112px;
+  margin: 5px auto;
+  border: 3px solid #7a6341;
+  border-radius: 50%;
+  background: radial-gradient(circle, #eee4c9, #cdbb95);
+  box-shadow: inset 0 0 12px rgba(0,0,0,.2);
 }
 
-.liquid {
+.dial-needle {
   position: absolute;
-  bottom: 0;
+  z-index: 2;
+  left: calc(50% - 2px);
+  top: 12px;
+  width: 4px;
+  height: 43px;
+  border-radius: 5px;
+  background: #853f35;
+  transform-origin: 50% 100%;
+  transition: transform .35s cubic-bezier(.2,.8,.2,1);
+  box-shadow: 0 0 4px rgba(0,0,0,.3);
+}
+
+.dial-pin {
+  position: absolute;
+  z-index: 3;
+  top: 52px;
+  left: calc(50% - 6px);
+  width: 12px;
+  height: 12px;
+  border: 2px solid #6e5837;
+  border-radius: 50%;
+  background: #c5a56b;
+}
+
+.dial-unit {
+  position: absolute;
+  bottom: 13px;
   left: 0;
-  width: 100%;
-  height: 30%;
-  background: linear-gradient(180deg, #65b99b, #237c68);
-  transition: height .35s ease;
-  box-shadow: 0 -4px 12px rgba(101,185,155,.3);
-}
-
-.chamber strong {
-  color: var(--gold-light);
-  font-size: 20px;
-}
-
-.pipe {
-  color: var(--gold);
-  font-size: 35px;
-}
-
-.status-message {
-  min-height: 30px;
-  color: var(--gold-light) !important;
-}
-
-.valve-controls {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: 20px 0;
-}
-
-.valve-controls button {
-  min-width: 75px;
-  min-height: 48px;
-  padding: 10px 15px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  background: linear-gradient(145deg, #294641, #172d2d);
-  color: var(--gold-light);
-  font-size: 16px;
+  right: 0;
+  text-align: center;
+  color: #59472e;
+  font-size: 8px;
   font-weight: 700;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-
-.valve-controls button:hover {
-  background: #37614f;
+  letter-spacing: 1px;
 }
 
 @media (max-width: 600px) {
-  #game {
-    width: 92%;
+  .instrument-gauge {
+    width: 120px;
+    padding: 6px;
   }
 
-  .top-bar {
-    flex-direction: column;
-    text-align: center;
+  .gauge-dial {
+    width: 94px;
+    height: 94px;
   }
 
-  .edition {
-    font-size: 8px;
+  .dial-needle {
+    height: 35px;
   }
 
-  .level-list {
-    grid-template-columns: 1fr;
-  }
-
-  .chambers {
-    gap: 8px;
-  }
-
-  .pressure-tank {
-    width: 72px;
-    height: 130px;
-  }
-
-  .pipe {
-    font-size: 25px;
-  }
-
-  .valve-controls {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .valve-controls button {
-    width: 100%;
-  }
-
-  .game-panel {
-    padding: 25px 12px;
-  }
-
-  .level-preview {
-    gap: 7px;
-    font-size: 8px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: .01ms !important;
-    transition-duration: .01ms !important;
+  .dial-pin {
+    top: 43px;
   }
 }
