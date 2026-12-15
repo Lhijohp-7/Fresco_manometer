@@ -1,38 +1,103 @@
 
-/* Commit 21: Pressure Warning Visuals */
+/* Commit 23: Animated Pressure Pipe System */
 
-.pressure-warning {
-  min-height: 20px;
-  margin: 8px 0;
-  color: #b9c8bd;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 1px;
-  transition: color 0.25s ease;
+.pipe {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 55px;
+  color: #d9bd82;
+  font-size: 2.2rem;
+  text-shadow: 0 0 8px rgba(217, 189, 130, 0.4);
+  animation: pipeGlow 2.5s ease-in-out infinite;
 }
 
-.warning-low {
-  color: #e7b65e;
+.pipe::before {
+  content: "";
+  position: absolute;
+  width: 100%;
+  height: 5px;
+  border-radius: 10px;
+  background: linear-gradient(
+    90deg,
+    #785d37,
+    #d9bd82,
+    #785d37
+  );
+  box-shadow: 0 0 10px rgba(217, 189, 130, 0.35);
+  z-index: 0;
 }
 
-.warning-high {
-  color: #e58a77;
-  animation: warningPulse 1s ease-in-out infinite;
+.pipe::after {
+  content: "";
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #a7e4d0;
+  box-shadow: 0 0 12px #64c9ac;
+  animation: pipeFlow 2s linear infinite alternate;
+  z-index: 1;
 }
 
-.warning-balanced {
-  color: #8bd7b4;
+@keyframes pipeFlow {
+  from {
+    transform: translateX(-18px);
+    opacity: 0.5;
+  }
+  to {
+    transform: translateX(18px);
+    opacity: 1;
+  }
 }
 
-.pressure-alert .instrument-gauge {
-  box-shadow: 0 0 15px rgba(231, 182, 94, 0.3);
+@keyframes pipeGlow {
+  0%, 100% {
+    filter: brightness(0.9);
+  }
+  50% {
+    filter: brightness(1.25);
+  }
 }
 
-.pressure-high .instrument-gauge {
-  box-shadow: 0 0 18px rgba(229, 138, 119, 0.45);
+.chamber {
+  position: relative;
+  transition: transform 0.3s ease, filter 0.3s ease;
 }
 
-@keyframes warningPulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.55; }
+.chamber:hover {
+  filter: brightness(1.08);
+}
+
+.instrument-gauge {
+  transition: box-shadow 0.35s ease, transform 0.35s ease;
+}
+
+.instrument-gauge:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 22px rgba(185, 154, 97, 0.25);
+}
+
+@media (max-width: 650px) {
+  .pipe {
+    min-width: 24px;
+    font-size: 1.5rem;
+  }
+
+  .pipe::before {
+    height: 3px;
+  }
+
+  .pipe::after {
+    width: 10px;
+    height: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pipe,
+  .pipe::after {
+    animation: none;
+  }
 }
