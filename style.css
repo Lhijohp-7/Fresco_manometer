@@ -1,167 +1,38 @@
 
-/* Commit 20: Responsive Mobile Game Layout */
+/* Commit 21: Pressure Warning Visuals */
 
-.game-panel {
-  width: min(94%, 1000px);
-  margin: 20px auto;
-  box-sizing: border-box;
+.pressure-warning {
+  min-height: 20px;
+  margin: 8px 0;
+  color: #b9c8bd;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  transition: color 0.25s ease;
 }
 
-.chambers {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(12px, 3vw, 35px);
-  flex-wrap: wrap;
+.warning-low {
+  color: #e7b65e;
 }
 
-.chamber {
-  flex: 1 1 220px;
-  min-width: 0;
-  text-align: center;
+.warning-high {
+  color: #e58a77;
+  animation: warningPulse 1s ease-in-out infinite;
 }
 
-.pressure-tank {
-  width: min(100%, 125px);
-  height: 180px;
-  margin: 12px auto;
+.warning-balanced {
+  color: #8bd7b4;
 }
 
-.valve-controls {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-  width: 100%;
-  max-width: 580px;
-  margin: 22px auto;
+.pressure-alert .instrument-gauge {
+  box-shadow: 0 0 15px rgba(231, 182, 94, 0.3);
 }
 
-.valve-controls button {
-  min-height: 52px;
-  padding: 12px 8px;
-  touch-action: manipulation;
-  cursor: pointer;
+.pressure-high .instrument-gauge {
+  box-shadow: 0 0 18px rgba(229, 138, 119, 0.45);
 }
 
-.secondary-button,
-.primary-button,
-.level-button {
-  touch-action: manipulation;
-  cursor: pointer;
-}
-
-button {
-  -webkit-tap-highlight-color: transparent;
-}
-
-button:focus-visible {
-  outline: 3px solid #e8c77e;
-  outline-offset: 4px;
-}
-
-.game-stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-}
-
-@media (max-width: 650px) {
-  .game-panel {
-    width: 96%;
-    padding: 16px 12px;
-    margin: 10px auto;
-  }
-
-  .game-panel h1 {
-    font-size: clamp(1.35rem, 6vw, 2rem);
-    line-height: 1.3;
-  }
-
-  .chambers {
-    gap: 12px;
-  }
-
-  .chamber {
-    flex: 1 1 42%;
-    max-width: 48%;
-  }
-
-  .chamber h3 {
-    font-size: 0.85rem;
-  }
-
-  .pressure-tank {
-    height: 145px;
-    width: min(100%, 105px);
-  }
-
-  .instrument-gauge {
-    width: 112px;
-    max-width: 100%;
-    box-sizing: border-box;
-  }
-
-  .gauge-dial {
-    width: 88px;
-    height: 88px;
-  }
-
-  .dial-needle {
-    height: 33px;
-  }
-
-  .dial-pin {
-    top: 40px;
-  }
-
-  .pipe {
-    font-size: 1.2rem;
-  }
-
-  .valve-controls {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    max-width: 360px;
-    gap: 12px;
-  }
-
-  .valve-controls button {
-    min-height: 54px;
-    font-size: 1rem;
-  }
-
-  .game-stats {
-    gap: 6px;
-  }
-
-  .game-stats > div {
-    font-size: 0.75rem;
-  }
-
-  .game-stats strong {
-    display: block;
-    font-size: 1.1rem;
-  }
-}
-
-@media (max-width: 380px) {
-  .chambers {
-    gap: 6px;
-  }
-
-  .chamber {
-    flex-basis: 45%;
-  }
-
-  .pressure-tank {
-    height: 125px;
-  }
-
-  .instrument-gauge {
-    width: 100px;
-  }
-
-  .gauge-dial {
-    width: 78px;
-    height: 78px;
-  }
+@keyframes warningPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
 }
