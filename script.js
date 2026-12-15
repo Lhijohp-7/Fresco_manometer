@@ -2,7 +2,7 @@
 "use strict";
 
 // FRESCO MANOMETER
-// Commit 29: Lime Plaster Drying System
+// Commit 30: Moving Sentries & Sound Detection
 
 const Game = {
   currentLevel: 1,
@@ -19,6 +19,12 @@ const Game = {
   warningLimit: 75,
   criticalLimit: 90,
   plasterStage: "FRESH",
+
+  // Sentry system
+  sentryPosition: 8,
+  sentryDirection: 1,
+  noiseLevel: 0,
+  detectionLevel: 0,
 
   levels: [
     { name: "THE RENAISSANCE DOME", time: 90, target: 50, description: "Restore the balance beneath the great Renaissance dome." },
@@ -152,7 +158,10 @@ const Game = {
           Balance both connected chambers within 5 points of the target.
         </p>
         <p class="instruction">
-          The lime plaster is drying. Complete the restoration before time runs out.
+          Complete the restoration before the lime plaster dries.
+        </p>
+        <p class="instruction">
+          WATCH THE PATROLLING SENTRIES. Loud valve work can attract their attention.
         </p>
 
         <button id="beginLevelButton" class="primary-button">BEGIN RESTORATION</button>
@@ -178,9 +187,90 @@ const Game = {
     this.rightPressure = 70;
     this.lastActionMessage = "";
     this.plasterStage = "FRESH";
+    this.sentryPosition = 8;
+    this.sentryDirection = 1;
+    this.noiseLevel = 0;
+    this.detectionLevel = 0;
     this.running = true;
 
     document.getElementById("game-screen").innerHTML = `
+      <style>
+        .sentry-panel {
+          margin: 18px 0;
+          padding: 15px;
+          border: 1px solid rgba(196,165,105,.45);
+          border-radius: 12px;
+          background: linear-gradient(135deg,rgba(30,35,39,.96),rgba(67,53,39,.94));
+          color: #f0dfbd;
+          text-align: left;
+        }
+        .sentry-heading {
+          display:flex;
+          justify-content:space-between;
+          align-items:center;
+          gap:10px;
+          font-size:.82rem;
+          letter-spacing:1.4px;
+          font-weight:bold;
+        }
+        .patrol-track {
+          position:relative;
+          height:58px;
+          margin:14px 0;
+          border-top:4px solid #9b8056;
+          border-bottom:4px solid #9b8056;
+          border-radius:5px;
+          background:repeating-linear-gradient(90deg,#44382d 0 28px,#594733 28px 31px);
+          overflow:hidden;
+        }
+        .patrol-sentry {
+          position:absolute;
+          top:4px;
+          left:8%;
+          font-size:34px;
+          line-height:42px;
+          transform:translateX(-50%);
+          transition:left .85s linear;
+          filter:drop-shadow(0 0 7px rgba(255,205,115,.65));
+        }
+        .patrol-zone {
+          position:absolute;
+          left:30%;
+          width:40%;
+          height:100%;
+          background:rgba(190,65,50,.12);
+          border-left:1px dashed rgba(255,160,120,.6);
+          border-right:1px dashed rgba(255,160,120,.6);
+        }
+        .meter-track {
+          height:10px;
+          margin:7px 0 12px;
+          background:rgba(255,255,255,.13);
+          border-radius:20px;
+          overflow:hidden;
+        }
+        .meter-fill {
+          width:0%;
+          height:100%;
+          border-radius:20px;
+          transition:width .3s ease,background .3s ease;
+          background:#75b98b;
+        }
+        .sentry-caption {
+          margin:4px 0;
+          font-size:.82rem;
+          color:#d7c7a8;
+        }
+        .sentry-alert {
+          color:#ffb27c !important;
+          animation:sentryPulse .8s infinite alternate;
+        }
+        @keyframes sentryPulse {
+          from { opacity:.65; }
+          to { opacity:1; }
+        }
+      </style>
+
       <div class="game-panel">
         <p class="game-eyebrow">LEVEL 0${this.currentLevel} · RESTORATION IN PROGRESS</p>
         <h1>${level.name}</h1>
@@ -201,6 +291,32 @@ const Game = {
           </div>
           <p id="plasterMessage" class="instruction">
             Fresh plaster — begin the restoration promptly.
+          </p>
+        </div>
+
+        <div class="sentry-panel">
+          <div class="sentry-heading">
+            <span>THE GUARD PATROL</span>
+            <strong id="sentryStatus">PATROLLING</strong>
+          </div>
+
+          <div class="patrol-track">
+            <div class="patrol-zone"></div>
+            <div id="patrolSentry" class="patrol-sentry">🛡️</div>
+          </div>
+
+          <p class="sentry-caption">NOISE LEVEL: <strong id="noiseValue">0%</strong></p>
+          <div class="meter-track">
+            <div id="noiseBar" class="meter-fill"></div>
+          </div>
+
+          <p class="sentry-caption">SENTRY DETECTION: <strong id="detectionValue">0%</strong></p>
+          <div class="meter-track">
+            <div id="detectionBar" class="meter-fill"></div>
+          </div>
+
+          <p id="sentryMessage" class="sentry-caption">
+            Work quietly. Watch the guard's patrol.
           </p>
         </div>
 
@@ -273,6 +389,7 @@ const Game = {
     this.bindControls();
     this.updateDisplay();
     this.updatePlasterDisplay();
+    this.updateSentryDisplay();
 
     this.interval = setInterval(() => {
       if (!this.running) return;
@@ -283,6 +400,9 @@ const Game = {
       if (timerElement) timerElement.textContent = this.timer;
 
       this.updatePlasterDisplay();
+      this.updateSentry();
+
+      if (!this.running) return;
 
       if (this.timer <= 0) {
         this.finishLevel(false, false, true);
@@ -304,7 +424,6 @@ const Game = {
     if (!bar || !stage || !message || !panel) return;
 
     bar.style.width = percentage + "%";
-
     panel.classList.remove("plaster-warning", "plaster-critical");
 
     if (percentage > 60) {
@@ -321,6 +440,90 @@ const Game = {
       stage.textContent = "ALMOST DRY";
       message.textContent = "Urgent! The plaster is nearly dry. Finish the restoration!";
       panel.classList.add("plaster-critical");
+    }
+  },
+
+  updateSentry() {
+    // The guard patrols from one end of the walkway to the other.
+    this.sentryPosition += this.sentryDirection * 14;
+
+    if (this.sentryPosition >= 94) {
+      this.sentryPosition = 94;
+      this.sentryDirection = -1;
+    } else if (this.sentryPosition <= 6) {
+      this.sentryPosition = 6;
+      this.sentryDirection = 1;
+    }
+
+    // Noise fades when the player stops operating the valves.
+    this.noiseLevel = Math.max(0, this.noiseLevel - 9);
+
+    // The middle of the walkway is the sentry's observation zone.
+    const sentryNearby =
+      this.sentryPosition >= 30 && this.sentryPosition <= 70;
+
+    if (sentryNearby && this.noiseLevel >= 25) {
+      this.detectionLevel = Math.min(100, this.detectionLevel + 22);
+    } else {
+      this.detectionLevel = Math.max(0, this.detectionLevel - 20);
+    }
+
+    this.updateSentryDisplay();
+
+    if (this.detectionLevel >= 100) {
+      this.finishLevel(false, false, false, true);
+    }
+  },
+
+  updateSentryDisplay() {
+    const sentry = document.getElementById("patrolSentry");
+    const noiseBar = document.getElementById("noiseBar");
+    const detectionBar = document.getElementById("detectionBar");
+    const noiseValue = document.getElementById("noiseValue");
+    const detectionValue = document.getElementById("detectionValue");
+    const status = document.getElementById("sentryStatus");
+    const message = document.getElementById("sentryMessage");
+
+    if (!sentry || !noiseBar || !detectionBar) return;
+
+    sentry.style.left = this.sentryPosition + "%";
+
+    noiseBar.style.width = this.noiseLevel + "%";
+    detectionBar.style.width = this.detectionLevel + "%";
+
+    noiseValue.textContent = Math.round(this.noiseLevel) + "%";
+    detectionValue.textContent = Math.round(this.detectionLevel) + "%";
+
+    noiseBar.style.background =
+      this.noiseLevel >= 60 ? "#d77c55" : "#75b98b";
+
+    detectionBar.style.background =
+      this.detectionLevel >= 65 ? "#e05245" :
+      this.detectionLevel >= 30 ? "#d9a34e" : "#75b98b";
+
+    const nearby =
+      this.sentryPosition >= 30 && this.sentryPosition <= 70;
+
+    if (this.detectionLevel >= 65) {
+      status.textContent = "ALERT!";
+      status.classList.add("sentry-alert");
+      message.textContent = "The guard is suspicious! Stop making noise!";
+      message.classList.add("sentry-alert");
+    } else if (nearby && this.noiseLevel >= 25) {
+      status.textContent = "SUSPICIOUS";
+      status.classList.remove("sentry-alert");
+      message.textContent = "The guard heard something. Stay quiet!";
+      message.classList.remove("sentry-alert");
+    } else if (nearby) {
+      status.textContent = "NEARBY";
+      status.classList.remove("sentry-alert");
+      message.textContent = "A guard is passing nearby. Wait before operating valves.";
+      message.classList.remove("sentry-alert");
+    } else {
+      status.textContent = "PATROLLING";
+      status.classList.remove("sentry-alert");
+      message.textContent = "The guard is away from the central work area.";
+      message.classList.remove("sentry-alert");
     }
   },
 
@@ -353,8 +556,13 @@ const Game = {
       `Pressure transferred: ${Math.abs(actualChange)} units.`;
 
     this.score += 2;
+
+    // Operating a valve creates sound that can attract the guard.
+    this.noiseLevel = Math.min(100, this.noiseLevel + 18);
+
     this.playValveSound();
     this.playTransferSound();
+    this.updateSentryDisplay();
 
     if (
       this.leftPressure >= this.criticalLimit ||
@@ -484,7 +692,7 @@ const Game = {
     }
   },
 
-  finishLevel(success, blowout = false, dryingExpired = false) {
+  finishLevel(success, blowout = false, dryingExpired = false, guardDetected = false) {
     if (!this.running) return;
 
     this.stopTimer();
@@ -510,9 +718,11 @@ const Game = {
             ? "MASTER RESTORER!"
             : success
               ? "MISSION ACCOMPLISHED"
-              : blowout
-                ? "PRESSURE BLOWOUT!"
-                : "THE PLASTER HAS DRIED"}
+              : guardDetected
+                ? "THE SENTRY FOUND YOU!"
+                : blowout
+                  ? "PRESSURE BLOWOUT!"
+                  : "THE PLASTER HAS DRIED"}
         </h1>
 
         <p>
@@ -520,11 +730,13 @@ const Game = {
             ? "All five chambers have been successfully restored."
             : success
               ? `${level.name} has been restored. The pressure is balanced.`
-              : blowout
-                ? "The critical pressure limit was exceeded. The restoration system became unstable."
-                : dryingExpired
-                  ? "The lime plaster dried before the restoration could be completed."
-                  : "The restoration could not be completed."}
+              : guardDetected
+                ? "The sentry detected too much noise near the restoration area. The mission has been interrupted."
+                : blowout
+                  ? "The critical pressure limit was exceeded. The restoration system became unstable."
+                  : dryingExpired
+                    ? "The lime plaster dried before the restoration could be completed."
+                    : "The restoration could not be completed."}
         </p>
 
         <div class="game-stats">
@@ -536,9 +748,11 @@ const Game = {
         <p class="instruction">
           ${success
             ? "A successful restoration. Your precision has protected the fresco."
-            : blowout
-              ? "Monitor the warning indicators and reduce pressure before reaching the critical limit."
-              : "Manage your time carefully and finish before the plaster dries."}
+            : guardDetected
+              ? "Watch the patrol, keep noise low, and operate the valves when the guard is farther away."
+              : blowout
+                ? "Monitor the warning indicators and reduce pressure before reaching the critical limit."
+                : "Manage your time carefully and finish before the plaster dries."}
         </p>
 
         <button id="retryButton" class="primary-button">
