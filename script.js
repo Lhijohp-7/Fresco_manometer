@@ -2,7 +2,7 @@
 "use strict";
 
 // FRESCO MANOMETER
-// Commit 18: Sound Effects and Audio Toggle
+// Commit 21: Pressure Warning System
 
 const Game = {
   currentLevel: 1,
@@ -31,9 +31,7 @@ const Game = {
 
     if (!this.audio) this.audio = new AudioContextClass();
 
-    if (this.audio.state === "suspended") {
-      this.audio.resume();
-    }
+    if (this.audio.state === "suspended") this.audio.resume();
   },
 
   playTone(frequency, duration, type = "sine", volume = 0.07) {
@@ -46,10 +44,7 @@ const Game = {
     const gain = this.audio.createGain();
 
     oscillator.type = type;
-    oscillator.frequency.setValueAtTime(
-      frequency,
-      this.audio.currentTime
-    );
+    oscillator.frequency.setValueAtTime(frequency, this.audio.currentTime);
 
     gain.gain.setValueAtTime(volume, this.audio.currentTime);
     gain.gain.exponentialRampToValueAtTime(
@@ -83,6 +78,7 @@ const Game = {
     this.soundOn = !this.soundOn;
 
     const button = document.getElementById("soundButton");
+
     if (button) {
       button.textContent = this.soundOn ? "SOUND: ON" : "SOUND: OFF";
     }
@@ -96,9 +92,7 @@ const Game = {
   showLevels() {
     this.stopTimer();
 
-    const screen = document.getElementById("game-screen");
-
-    screen.innerHTML = `
+    document.getElementById("game-screen").innerHTML = `
       <div class="game-panel">
         <p class="game-eyebrow">THE MASTER'S EXPEDITION</p>
         <h1>FIVE GREAT CHALLENGES</h1>
@@ -136,8 +130,8 @@ const Game = {
 
   startLevel() {
     const level = this.levels[this.currentLevel - 1];
-    this.stopTimer();
 
+    this.stopTimer();
     this.timer = level.time;
     this.score = 0;
     this.leftPressure = 30;
@@ -164,7 +158,7 @@ const Game = {
         </p>
 
         <div class="chambers">
-          <div class="chamber">
+          <div class="chamber" id="leftChamber">
             <h3>CHAMBER A</h3>
             <div class="instrument-gauge">
               <div class="gauge-ticks">0&nbsp;&nbsp;&nbsp;&nbsp; 50&nbsp;&nbsp;&nbsp;&nbsp;100</div>
@@ -178,11 +172,12 @@ const Game = {
               <div id="leftLiquid" class="liquid"></div>
             </div>
             <strong id="leftValue">30</strong>
+            <p id="leftWarning" class="pressure-warning">NORMAL PRESSURE</p>
           </div>
 
           <div class="pipe">⇄</div>
 
-          <div class="chamber">
+          <div class="chamber" id="rightChamber">
             <h3>CHAMBER B</h3>
             <div class="instrument-gauge">
               <div class="gauge-ticks">0&nbsp;&nbsp;&nbsp;&nbsp; 50&nbsp;&nbsp;&nbsp;&nbsp;100</div>
@@ -196,6 +191,7 @@ const Game = {
               <div id="rightLiquid" class="liquid"></div>
             </div>
             <strong id="rightValue">70</strong>
+            <p id="rightWarning" class="pressure-warning">NORMAL PRESSURE</p>
           </div>
         </div>
 
@@ -234,13 +230,9 @@ const Game = {
     if (!this.running) return;
 
     if (side === "left") {
-      this.leftPressure = Math.max(
-        0, Math.min(100, this.leftPressure + amount)
-      );
+      this.leftPressure = Math.max(0, Math.min(100, this.leftPressure + amount));
     } else {
-      this.rightPressure = Math.max(
-        0, Math.min(100, this.rightPressure + amount)
-      );
+      this.rightPressure = Math.max(0, Math.min(100, this.rightPressure + amount));
     }
 
     this.score += 2;
@@ -280,6 +272,30 @@ const Game = {
     });
   },
 
+  updateWarning(side, pressure, target) {
+    const warning = document.getElementById(side + "Warning");
+    const chamber = document.getElementById(side + "Chamber");
+
+    if (pressure <= 15) {
+      warning.textContent = "LOW PRESSURE";
+      warning.className = "pressure-warning warning-low";
+      chamber.classList.add("pressure-alert");
+      chamber.classList.remove("pressure-high");
+    } else if (pressure >= 85) {
+      warning.textContent = "HIGH PRESSURE";
+      warning.className = "pressure-warning warning-high";
+      chamber.classList.add("pressure-alert", "pressure-high");
+    } else if (Math.abs(pressure - target) <= 5) {
+      warning.textContent = "TARGET REACHED";
+      warning.className = "pressure-warning warning-balanced";
+      chamber.classList.remove("pressure-alert", "pressure-high");
+    } else {
+      warning.textContent = "NORMAL PRESSURE";
+      warning.className = "pressure-warning";
+      chamber.classList.remove("pressure-alert", "pressure-high");
+    }
+  },
+
   updateDisplay() {
     document.getElementById("leftValue").textContent = this.leftPressure;
     document.getElementById("rightValue").textContent = this.rightPressure;
@@ -300,6 +316,9 @@ const Game = {
 
     const target = this.levels[this.currentLevel - 1].target;
 
+    this.updateWarning("left", this.leftPressure, target);
+    this.updateWarning("right", this.rightPressure, target);
+
     const balanced =
       Math.abs(this.leftPressure - target) <= 5 &&
       Math.abs(this.rightPressure - target) <= 5;
@@ -317,11 +336,8 @@ const Game = {
     this.stopTimer();
     this.running = false;
 
-    if (success) {
-      this.playSuccessSound();
-    } else {
-      this.playFailureSound();
-    }
+    if (success) this.playSuccessSound();
+    else this.playFailureSound();
 
     const finalLevel =
       success && this.currentLevel === this.levels.length;
@@ -345,9 +361,8 @@ const Game = {
       </div>`;
 
     document.getElementById("retryButton").addEventListener("click", () => {
-      if (finalLevel) {
-        this.showLevels();
-      } else {
+      if (finalLevel) this.showLevels();
+      else {
         if (success) this.currentLevel++;
         this.startLevel();
       }
