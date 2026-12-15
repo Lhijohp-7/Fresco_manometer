@@ -1,97 +1,167 @@
 
-/* Commit 19: Animated Liquid Chambers */
+/* Commit 20: Responsive Mobile Game Layout */
+
+.game-panel {
+  width: min(94%, 1000px);
+  margin: 20px auto;
+  box-sizing: border-box;
+}
+
+.chambers {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(12px, 3vw, 35px);
+  flex-wrap: wrap;
+}
+
+.chamber {
+  flex: 1 1 220px;
+  min-width: 0;
+  text-align: center;
+}
 
 .pressure-tank {
-  position: relative;
-  overflow: hidden;
-  border: 3px solid #b99a61;
-  border-radius: 12px 12px 18px 18px;
-  background: linear-gradient(180deg, #172e35, #0b191e);
-  box-shadow:
-    inset 0 0 14px rgba(0, 0, 0, 0.65),
-    0 5px 14px rgba(0, 0, 0, 0.25);
+  width: min(100%, 125px);
+  height: 180px;
+  margin: 12px auto;
 }
 
-.liquid {
-  position: absolute;
-  bottom: 0;
-  left: 0;
+.valve-controls {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
   width: 100%;
-  height: 30%;
-  background: linear-gradient(
-    180deg,
-    #80d8c0 0%,
-    #238f7b 42%,
-    #10594f 100%
-  );
-  box-shadow: inset 0 8px 15px rgba(255, 255, 255, 0.16);
-  transition:
-    height 0.65s cubic-bezier(0.2, 0.75, 0.25, 1),
-    background 0.4s ease;
-  animation: liquidGlow 3s ease-in-out infinite;
+  max-width: 580px;
+  margin: 22px auto;
 }
 
-.liquid::before {
-  content: "";
-  position: absolute;
-  top: -7px;
-  left: -15%;
-  width: 130%;
-  height: 14px;
-  border-radius: 50%;
-  background: rgba(174, 245, 222, 0.65);
-  animation: liquidWave 3s ease-in-out infinite alternate;
+.valve-controls button {
+  min-height: 52px;
+  padding: 12px 8px;
+  touch-action: manipulation;
+  cursor: pointer;
 }
 
-.liquid::after {
-  content: "";
-  position: absolute;
-  top: 2px;
-  left: 10%;
-  width: 80%;
-  height: 2px;
-  background: rgba(255, 255, 255, 0.28);
-  border-radius: 50%;
+.secondary-button,
+.primary-button,
+.level-button {
+  touch-action: manipulation;
+  cursor: pointer;
 }
 
-@keyframes liquidWave {
-  from {
-    transform: translateX(-5%) scaleY(0.8);
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible {
+  outline: 3px solid #e8c77e;
+  outline-offset: 4px;
+}
+
+.game-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 650px) {
+  .game-panel {
+    width: 96%;
+    padding: 16px 12px;
+    margin: 10px auto;
   }
-  to {
-    transform: translateX(5%) scaleY(1.2);
+
+  .game-panel h1 {
+    font-size: clamp(1.35rem, 6vw, 2rem);
+    line-height: 1.3;
+  }
+
+  .chambers {
+    gap: 12px;
+  }
+
+  .chamber {
+    flex: 1 1 42%;
+    max-width: 48%;
+  }
+
+  .chamber h3 {
+    font-size: 0.85rem;
+  }
+
+  .pressure-tank {
+    height: 145px;
+    width: min(100%, 105px);
+  }
+
+  .instrument-gauge {
+    width: 112px;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .gauge-dial {
+    width: 88px;
+    height: 88px;
+  }
+
+  .dial-needle {
+    height: 33px;
+  }
+
+  .dial-pin {
+    top: 40px;
+  }
+
+  .pipe {
+    font-size: 1.2rem;
+  }
+
+  .valve-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 360px;
+    gap: 12px;
+  }
+
+  .valve-controls button {
+    min-height: 54px;
+    font-size: 1rem;
+  }
+
+  .game-stats {
+    gap: 6px;
+  }
+
+  .game-stats > div {
+    font-size: 0.75rem;
+  }
+
+  .game-stats strong {
+    display: block;
+    font-size: 1.1rem;
   }
 }
 
-@keyframes liquidGlow {
-  0%, 100% {
-    filter: brightness(0.95);
+@media (max-width: 380px) {
+  .chambers {
+    gap: 6px;
   }
-  50% {
-    filter: brightness(1.12);
+
+  .chamber {
+    flex-basis: 45%;
   }
-}
 
-.chamber strong {
-  display: inline-block;
-  margin-top: 10px;
-  color: #e8d3a5;
-  font-family: "Cinzel", serif;
-  font-size: 1.25rem;
-  letter-spacing: 1px;
-  transition: color 0.3s ease;
-}
+  .pressure-tank {
+    height: 125px;
+  }
 
-.pressure-tank:hover {
-  box-shadow:
-    inset 0 0 14px rgba(0, 0, 0, 0.65),
-    0 0 16px rgba(128, 216, 192, 0.2);
-}
+  .instrument-gauge {
+    width: 100px;
+  }
 
-@media (prefers-reduced-motion: reduce) {
-  .liquid,
-  .liquid::before {
-    animation: none;
-    transition: none;
+  .gauge-dial {
+    width: 78px;
+    height: 78px;
   }
 }
