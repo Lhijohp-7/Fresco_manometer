@@ -2,7 +2,7 @@
 "use strict";
 
 // FRESCO MANOMETER
-// Commit 17: Laptop Keyboard Controls
+// Commit 18: Sound Effects and Audio Toggle
 
 const Game = {
   currentLevel: 1,
@@ -12,6 +12,8 @@ const Game = {
   rightPressure: 70,
   running: false,
   interval: null,
+  soundOn: true,
+  audio: null,
 
   levels: [
     { name: "THE RENAISSANCE DOME", time: 90, target: 50 },
@@ -21,8 +23,79 @@ const Game = {
     { name: "THE MASTERPIECE CHAMBER", time: 70, target: 50 }
   ],
 
+  initAudio() {
+    const AudioContextClass =
+      window.AudioContext || window.webkitAudioContext;
+
+    if (!AudioContextClass) return;
+
+    if (!this.audio) this.audio = new AudioContextClass();
+
+    if (this.audio.state === "suspended") {
+      this.audio.resume();
+    }
+  },
+
+  playTone(frequency, duration, type = "sine", volume = 0.07) {
+    if (!this.soundOn) return;
+
+    this.initAudio();
+    if (!this.audio) return;
+
+    const oscillator = this.audio.createOscillator();
+    const gain = this.audio.createGain();
+
+    oscillator.type = type;
+    oscillator.frequency.setValueAtTime(
+      frequency,
+      this.audio.currentTime
+    );
+
+    gain.gain.setValueAtTime(volume, this.audio.currentTime);
+    gain.gain.exponentialRampToValueAtTime(
+      0.001,
+      this.audio.currentTime + duration
+    );
+
+    oscillator.connect(gain);
+    gain.connect(this.audio.destination);
+
+    oscillator.start();
+    oscillator.stop(this.audio.currentTime + duration);
+  },
+
+  playValveSound() {
+    this.playTone(420, 0.09, "triangle", 0.035);
+  },
+
+  playSuccessSound() {
+    this.playTone(523, 0.2);
+    setTimeout(() => this.playTone(659, 0.2), 180);
+    setTimeout(() => this.playTone(784, 0.35), 360);
+  },
+
+  playFailureSound() {
+    this.playTone(300, 0.3, "sawtooth", 0.045);
+    setTimeout(() => this.playTone(220, 0.5, "sawtooth", 0.04), 250);
+  },
+
+  toggleSound() {
+    this.soundOn = !this.soundOn;
+
+    const button = document.getElementById("soundButton");
+    if (button) {
+      button.textContent = this.soundOn ? "SOUND: ON" : "SOUND: OFF";
+    }
+
+    if (this.soundOn) {
+      this.initAudio();
+      this.playTone(600, 0.12);
+    }
+  },
+
   showLevels() {
     this.stopTimer();
+
     const screen = document.getElementById("game-screen");
 
     screen.innerHTML = `
@@ -30,9 +103,15 @@ const Game = {
         <p class="game-eyebrow">THE MASTER'S EXPEDITION</p>
         <h1>FIVE GREAT CHALLENGES</h1>
         <p>Select a chamber to begin your restoration.</p>
+        <button id="soundButton" class="secondary-button">
+          SOUND: ${this.soundOn ? "ON" : "OFF"}
+        </button>
         <div id="levelList" class="level-list"></div>
         <button id="levelBack" class="secondary-button">MAIN MENU</button>
       </div>`;
+
+    document.getElementById("soundButton").addEventListener("click", () =>
+      this.toggleSound());
 
     this.levels.forEach((level, index) => {
       const button = document.createElement("button");
@@ -41,14 +120,18 @@ const Game = {
         <span>LEVEL 0${index + 1}</span>
         <strong>${level.name}</strong>
         <small>${["BEGINNER", "EASY", "INTERMEDIATE", "ADVANCED", "MASTER"][index]}</small>`;
+
       button.addEventListener("click", () => {
         this.currentLevel = index + 1;
+        this.initAudio();
         this.startLevel();
       });
+
       document.getElementById("levelList").appendChild(button);
     });
 
-    document.getElementById("levelBack").addEventListener("click", () => location.reload());
+    document.getElementById("levelBack").addEventListener("click", () =>
+      location.reload());
   },
 
   startLevel() {
@@ -127,6 +210,9 @@ const Game = {
           <button id="rightUp">+ B</button>
         </div>
 
+        <button id="soundButton" class="secondary-button">
+          SOUND: ${this.soundOn ? "ON" : "OFF"}
+        </button>
         <button id="pauseButton" class="secondary-button">PAUSE</button>
         <button id="exitButton" class="secondary-button">EXIT LEVEL</button>
       </div>`;
@@ -148,12 +234,17 @@ const Game = {
     if (!this.running) return;
 
     if (side === "left") {
-      this.leftPressure = Math.max(0, Math.min(100, this.leftPressure + amount));
+      this.leftPressure = Math.max(
+        0, Math.min(100, this.leftPressure + amount)
+      );
     } else {
-      this.rightPressure = Math.max(0, Math.min(100, this.rightPressure + amount));
+      this.rightPressure = Math.max(
+        0, Math.min(100, this.rightPressure + amount)
+      );
     }
 
     this.score += 2;
+    this.playValveSound();
     this.updateDisplay();
   },
 
@@ -170,8 +261,12 @@ const Game = {
     document.getElementById("rightUp").addEventListener("click", () =>
       this.adjustPressure("right", 3));
 
+    document.getElementById("soundButton").addEventListener("click", () =>
+      this.toggleSound());
+
     document.getElementById("pauseButton").addEventListener("click", () => {
       this.running = !this.running;
+
       document.getElementById("pauseButton").textContent =
         this.running ? "PAUSE" : "RESUME";
 
@@ -222,7 +317,14 @@ const Game = {
     this.stopTimer();
     this.running = false;
 
-    const finalLevel = success && this.currentLevel === this.levels.length;
+    if (success) {
+      this.playSuccessSound();
+    } else {
+      this.playFailureSound();
+    }
+
+    const finalLevel =
+      success && this.currentLevel === this.levels.length;
 
     document.getElementById("game-screen").innerHTML = `
       <div class="game-panel">
