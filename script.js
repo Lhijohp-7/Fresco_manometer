@@ -2,7 +2,7 @@
 "use strict";
 
 // FRESCO MANOMETER
-// Commit 14: Animated Pressure Gauges
+// Commit 15: Realistic Pressure Instruments
 
 const Game = {
   currentLevel: 1,
@@ -23,8 +23,8 @@ const Game = {
 
   showLevels() {
     this.stopTimer();
-
     const screen = document.getElementById("game-screen");
+
     screen.innerHTML = `
       <div class="game-panel">
         <p class="game-eyebrow">THE MASTER'S EXPEDITION</p>
@@ -53,7 +53,6 @@ const Game = {
 
   startLevel() {
     const level = this.levels[this.currentLevel - 1];
-
     this.stopTimer();
     this.timer = level.time;
     this.score = 0;
@@ -77,22 +76,36 @@ const Game = {
         <div class="chambers">
           <div class="chamber">
             <h3>CHAMBER A</h3>
+            <div class="instrument-gauge">
+              <div class="gauge-ticks">0&nbsp;&nbsp;&nbsp;&nbsp; 50&nbsp;&nbsp;&nbsp;&nbsp;100</div>
+              <div class="gauge-dial">
+                <div id="leftNeedle" class="dial-needle"></div>
+                <div class="dial-pin"></div>
+                <span class="dial-unit">PRESSURE</span>
+              </div>
+            </div>
             <div class="pressure-tank">
               <div id="leftLiquid" class="liquid"></div>
             </div>
             <strong id="leftValue">30</strong>
-            <div class="gauge-readout">PRESSURE</div>
           </div>
 
           <div class="pipe">⇄</div>
 
           <div class="chamber">
             <h3>CHAMBER B</h3>
+            <div class="instrument-gauge">
+              <div class="gauge-ticks">0&nbsp;&nbsp;&nbsp;&nbsp; 50&nbsp;&nbsp;&nbsp;&nbsp;100</div>
+              <div class="gauge-dial">
+                <div id="rightNeedle" class="dial-needle"></div>
+                <div class="dial-pin"></div>
+                <span class="dial-unit">PRESSURE</span>
+              </div>
+            </div>
             <div class="pressure-tank">
               <div id="rightLiquid" class="liquid"></div>
             </div>
             <strong id="rightValue">70</strong>
-            <div class="gauge-readout">PRESSURE</div>
           </div>
         </div>
 
@@ -159,13 +172,12 @@ const Game = {
     document.getElementById("rightLiquid").style.height = this.rightPressure + "%";
     document.getElementById("scoreValue").textContent = this.score;
 
+    document.getElementById("leftNeedle").style.transform =
+      `rotate(${this.leftPressure * 1.8 - 90}deg)`;
+    document.getElementById("rightNeedle").style.transform =
+      `rotate(${this.rightPressure * 1.8 - 90}deg)`;
+
     const target = this.levels[this.currentLevel - 1].target;
-    const leftNeedle = document.getElementById("leftNeedle");
-    const rightNeedle = document.getElementById("rightNeedle");
-
-    if (leftNeedle) leftNeedle.style.transform = `rotate(${this.leftPressure * 1.8 - 90}deg)`;
-    if (rightNeedle) rightNeedle.style.transform = `rotate(${this.rightPressure * 1.8 - 90}deg)`;
-
     const balanced =
       Math.abs(this.leftPressure - target) <= 5 &&
       Math.abs(this.rightPressure - target) <= 5;
@@ -179,7 +191,6 @@ const Game = {
 
   finishLevel(success) {
     if (!this.interval) return;
-
     this.stopTimer();
     this.running = false;
 
