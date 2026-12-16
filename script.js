@@ -1,8 +1,7 @@
-
 "use strict";
 
 // FRESCO MANOMETER
-// Commit 30: Moving Sentries & Sound Detection
+// Commit 32: Renaissance Environments & Animated Master Guide
 
 const Game = {
   currentLevel: 1,
@@ -20,7 +19,6 @@ const Game = {
   criticalLimit: 90,
   plasterStage: "FRESH",
 
-  // Sentry system
   sentryPosition: 8,
   sentryDirection: 1,
   noiseLevel: 0,
@@ -34,15 +32,287 @@ const Game = {
     { name: "THE MASTERPIECE CHAMBER", time: 70, target: 50, description: "Complete the final restoration with master-level precision." }
   ],
 
+  // RENAISSANCE ENVIRONMENTS
+  environmentMarkup() {
+    const scenes = [
+      { name: "THE GREAT DOME", detail: "SUNLIT RESTORATION WORKSHOP", symbol: "✦" },
+      { name: "THE GRAND SCAFFOLD", detail: "THE HIGH GALLERY", symbol: "♜" },
+      { name: "THE MOSAIC GALLERY", detail: "THE ARTISAN'S PASSAGE", symbol: "❖" },
+      { name: "THE ROYAL FRESCO HALL", detail: "THE PALACE RESTORATION", symbol: "♛" },
+      { name: "THE MASTERPIECE CHAMBER", detail: "THE FINAL MASTERWORK", symbol: "✧" }
+    ];
+
+    const scene = scenes[this.currentLevel - 1] || scenes[0];
+
+    return `
+      <style>
+        .renaissance-scene {
+          --scene-glow: rgba(222, 185, 119, .28);
+          position:relative;
+          height:145px;
+          margin:18px 0 20px;
+          overflow:hidden;
+          border:1px solid rgba(216,184,121,.34);
+          border-radius:10px;
+          background:
+            radial-gradient(ellipse at 50% 15%,var(--scene-glow),transparent 58%),
+            linear-gradient(180deg,#42504a 0%,#293c39 58%,#18292c 100%);
+          box-shadow:inset 0 0 35px rgba(0,0,0,.35);
+        }
+
+        .renaissance-scene.scene-2 {
+          --scene-glow:rgba(194,164,112,.24);
+          background:linear-gradient(180deg,#4a4c43,#293735 60%,#17272b);
+        }
+
+        .renaissance-scene.scene-3 {
+          --scene-glow:rgba(105,175,171,.25);
+          background:linear-gradient(180deg,#344b4b,#20383a 60%,#14272b);
+        }
+
+        .renaissance-scene.scene-4 {
+          --scene-glow:rgba(190,137,94,.28);
+          background:linear-gradient(180deg,#51443b,#342f2d 60%,#1c292b);
+        }
+
+        .renaissance-scene.scene-5 {
+          --scene-glow:rgba(220,190,133,.34);
+          background:linear-gradient(180deg,#555044,#303a35 60%,#17272b);
+        }
+
+        .scene-arch {
+          position:absolute;
+          left:50%;
+          bottom:-48px;
+          width:210px;
+          height:175px;
+          border:8px solid rgba(218,190,139,.34);
+          border-bottom:0;
+          border-radius:115px 115px 0 0;
+          transform:translateX(-50%);
+          box-shadow:0 0 0 8px rgba(20,29,28,.18),inset 0 0 24px rgba(244,213,158,.08);
+        }
+
+        .scene-arch:before {
+          content:"";
+          position:absolute;
+          inset:12px 12px 0;
+          border:2px solid rgba(238,211,163,.2);
+          border-bottom:0;
+          border-radius:100px 100px 0 0;
+        }
+
+        .scene-column {
+          position:absolute;
+          bottom:0;
+          width:34px;
+          height:105px;
+          border:1px solid rgba(231,202,151,.3);
+          background:linear-gradient(90deg,rgba(20,28,27,.55),rgba(215,187,136,.2),rgba(20,28,27,.55));
+        }
+
+        .scene-column:before,
+        .scene-column:after {
+          content:"";
+          position:absolute;
+          left:-7px;
+          width:46px;
+          height:8px;
+          border:1px solid rgba(231,202,151,.3);
+          background:rgba(175,146,99,.35);
+        }
+
+        .scene-column:before { top:0; }
+        .scene-column:after { bottom:0; }
+        .scene-column.left { left:13%; }
+        .scene-column.right { right:13%; }
+
+        .scene-light {
+          position:absolute;
+          top:-35px;
+          left:50%;
+          width:180px;
+          height:180px;
+          background:radial-gradient(circle,var(--scene-glow),transparent 70%);
+          transform:translateX(-50%);
+          animation:sceneLight 4s ease-in-out infinite alternate;
+        }
+
+        .scene-dust {
+          position:absolute;
+          inset:0;
+          background-image:radial-gradient(circle,rgba(245,218,165,.8) 1px,transparent 2px);
+          background-size:47px 39px;
+          opacity:.24;
+          animation:dustDrift 12s linear infinite;
+        }
+
+        .scene-caption {
+          position:absolute;
+          right:15px;
+          bottom:12px;
+          z-index:2;
+          color:#ead5ad;
+          font:bold .58rem Arial,sans-serif;
+          letter-spacing:2px;
+          text-shadow:0 2px 6px #10191b;
+        }
+
+        @keyframes sceneLight {
+          from { opacity:.45; }
+          to { opacity:1; }
+        }
+
+        @keyframes dustDrift {
+          from { background-position:0 0; }
+          to { background-position:47px -78px; }
+        }
+
+        /* MASTER LORENZO GUIDE */
+
+        .master-guide {
+          display:flex;
+          align-items:center;
+          gap:15px;
+          margin:17px 0;
+          padding:13px 16px;
+          border:1px solid rgba(216,184,121,.38);
+          border-radius:10px;
+          text-align:left;
+          background:linear-gradient(110deg,rgba(74,61,43,.72),rgba(25,39,39,.9));
+          box-shadow:0 8px 22px rgba(0,0,0,.18);
+        }
+
+        .guide-portrait {
+          position:relative;
+          flex:0 0 68px;
+          width:68px;
+          height:68px;
+          display:grid;
+          place-items:center;
+          border-radius:50%;
+          border:2px solid #c5a66f;
+          background:radial-gradient(circle,#d7bb83 0 43%,#776344 45% 60%,#293b37 62%);
+          box-shadow:0 0 18px rgba(216,184,121,.17);
+          animation:guideBreath 3.5s ease-in-out infinite;
+        }
+
+        .guide-face {
+          position:relative;
+          width:29px;
+          height:34px;
+          margin-top:7px;
+          border-radius:45% 45% 42% 42%;
+          background:linear-gradient(110deg,#d8a77e,#f0c79c 55%,#b77e5e);
+          box-shadow:inset -4px -2px 0 rgba(91,48,35,.12);
+        }
+
+        .guide-face:before {
+          content:"";
+          position:absolute;
+          top:-11px;
+          left:-5px;
+          width:39px;
+          height:14px;
+          border-radius:50% 50% 20% 20%;
+          background:#49372b;
+          border-bottom:3px solid #d6b575;
+        }
+
+        .guide-face:after {
+          content:"";
+          position:absolute;
+          left:7px;
+          bottom:8px;
+          width:15px;
+          height:3px;
+          border-bottom:1px solid #754d3c;
+          border-radius:50%;
+        }
+
+        .guide-robe {
+          position:absolute;
+          bottom:4px;
+          width:43px;
+          height:24px;
+          border-radius:18px 18px 10px 10px;
+          background:linear-gradient(90deg,#344b43,#a88b58,#344b43);
+          border-top:2px solid #e1c58d;
+        }
+
+        .guide-copy { min-width:0; }
+
+        .guide-name {
+          margin-bottom:5px;
+          color:#f0d49b;
+          font:bold .68rem Arial,sans-serif;
+          letter-spacing:1.8px;
+        }
+
+        #guideMessage {
+          margin:0;
+          color:#e1d4bb;
+          font-size:.88rem;
+          line-height:1.55;
+        }
+
+        @keyframes guideBreath {
+          0%,100% { transform:translateY(0); }
+          50% { transform:translateY(-4px); }
+        }
+
+        @media(max-width:520px) {
+          .renaissance-scene { height:118px; }
+          .master-guide { gap:11px; padding:11px; }
+          .guide-portrait {
+            flex-basis:58px;
+            width:58px;
+            height:58px;
+          }
+          #guideMessage { font-size:.8rem; }
+        }
+      </style>
+
+      <div class="renaissance-scene scene-${this.currentLevel}" aria-label="${scene.name}">
+        <div class="scene-light"></div>
+        <div class="scene-arch"></div>
+        <div class="scene-column left"></div>
+        <div class="scene-column right"></div>
+        <div class="scene-dust"></div>
+        <div class="scene-caption">${scene.symbol} ${scene.detail}</div>
+      </div>`;
+  },
+
+  guideMarkup(message) {
+    return `
+      <section class="master-guide" aria-label="Master restorer's guidance">
+        <div class="guide-portrait" aria-hidden="true">
+          <div class="guide-face"></div>
+          <div class="guide-robe"></div>
+        </div>
+        <div class="guide-copy">
+          <div class="guide-name">MASTER LORENZO · YOUR GUIDE</div>
+          <p id="guideMessage">${message}</p>
+        </div>
+      </section>`;
+  },
+
+  setGuideMessage(message) {
+    const guide = document.getElementById("guideMessage");
+    if (guide) guide.textContent = message;
+  },
+
   initAudio() {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextClass) return;
+
     if (!this.audio) this.audio = new AudioContextClass();
     if (this.audio.state === "suspended") this.audio.resume();
   },
 
   playTone(frequency, duration, type = "sine", volume = 0.07) {
     if (!this.soundOn) return;
+
     this.initAudio();
     if (!this.audio) return;
 
@@ -146,6 +416,11 @@ const Game = {
       <div class="game-panel">
         <p class="game-eyebrow">RESTORATION BRIEFING · LEVEL 0${this.currentLevel}</p>
         <h1>${level.name}</h1>
+
+        ${this.environmentMarkup()}
+
+        ${this.guideMarkup("Welcome, apprentice. Study the pressure gauges, work carefully, and preserve this masterpiece.")}
+
         <p>${level.description}</p>
 
         <div class="game-stats">
@@ -196,14 +471,15 @@ const Game = {
     document.getElementById("game-screen").innerHTML = `
       <style>
         .sentry-panel {
-          margin: 18px 0;
-          padding: 15px;
-          border: 1px solid rgba(196,165,105,.45);
-          border-radius: 12px;
-          background: linear-gradient(135deg,rgba(30,35,39,.96),rgba(67,53,39,.94));
-          color: #f0dfbd;
-          text-align: left;
+          margin:18px 0;
+          padding:15px;
+          border:1px solid rgba(196,165,105,.45);
+          border-radius:12px;
+          background:linear-gradient(135deg,rgba(30,35,39,.96),rgba(67,53,39,.94));
+          color:#f0dfbd;
+          text-align:left;
         }
+
         .sentry-heading {
           display:flex;
           justify-content:space-between;
@@ -213,6 +489,7 @@ const Game = {
           letter-spacing:1.4px;
           font-weight:bold;
         }
+
         .patrol-track {
           position:relative;
           height:58px;
@@ -223,6 +500,7 @@ const Game = {
           background:repeating-linear-gradient(90deg,#44382d 0 28px,#594733 28px 31px);
           overflow:hidden;
         }
+
         .patrol-sentry {
           position:absolute;
           top:4px;
@@ -233,6 +511,7 @@ const Game = {
           transition:left .85s linear;
           filter:drop-shadow(0 0 7px rgba(255,205,115,.65));
         }
+
         .patrol-zone {
           position:absolute;
           left:30%;
@@ -242,6 +521,7 @@ const Game = {
           border-left:1px dashed rgba(255,160,120,.6);
           border-right:1px dashed rgba(255,160,120,.6);
         }
+
         .meter-track {
           height:10px;
           margin:7px 0 12px;
@@ -249,6 +529,7 @@ const Game = {
           border-radius:20px;
           overflow:hidden;
         }
+
         .meter-fill {
           width:0%;
           height:100%;
@@ -256,15 +537,18 @@ const Game = {
           transition:width .3s ease,background .3s ease;
           background:#75b98b;
         }
+
         .sentry-caption {
           margin:4px 0;
           font-size:.82rem;
           color:#d7c7a8;
         }
+
         .sentry-alert {
           color:#ffb27c !important;
           animation:sentryPulse .8s infinite alternate;
         }
+
         @keyframes sentryPulse {
           from { opacity:.65; }
           to { opacity:1; }
@@ -274,6 +558,10 @@ const Game = {
       <div class="game-panel">
         <p class="game-eyebrow">LEVEL 0${this.currentLevel} · RESTORATION IN PROGRESS</p>
         <h1>${level.name}</h1>
+
+        ${this.environmentMarkup()}
+
+        ${this.guideMarkup("I shall guide you. Keep both chambers near 50, and watch the sentry before touching the valves.")}
 
         <div class="game-stats">
           <div>PLASTER TIME<strong id="timerValue">${this.timer}</strong></div>
@@ -444,7 +732,6 @@ const Game = {
   },
 
   updateSentry() {
-    // The guard patrols from one end of the walkway to the other.
     this.sentryPosition += this.sentryDirection * 14;
 
     if (this.sentryPosition >= 94) {
@@ -455,10 +742,8 @@ const Game = {
       this.sentryDirection = 1;
     }
 
-    // Noise fades when the player stops operating the valves.
     this.noiseLevel = Math.max(0, this.noiseLevel - 9);
 
-    // The middle of the walkway is the sentry's observation zone.
     const sentryNearby =
       this.sentryPosition >= 30 && this.sentryPosition <= 70;
 
@@ -505,21 +790,25 @@ const Game = {
       this.sentryPosition >= 30 && this.sentryPosition <= 70;
 
     if (this.detectionLevel >= 65) {
+      this.setGuideMessage("The guard is suspicious! Stop operating the valves until the patrol moves away.");
       status.textContent = "ALERT!";
       status.classList.add("sentry-alert");
       message.textContent = "The guard is suspicious! Stop making noise!";
       message.classList.add("sentry-alert");
     } else if (nearby && this.noiseLevel >= 25) {
+      this.setGuideMessage("The sentry heard the valves. Be patient and let the noise fade before working again.");
       status.textContent = "SUSPICIOUS";
       status.classList.remove("sentry-alert");
       message.textContent = "The guard heard something. Stay quiet!";
       message.classList.remove("sentry-alert");
     } else if (nearby) {
+      this.setGuideMessage("The guard is passing nearby. Wait for a safer moment before adjusting pressure.");
       status.textContent = "NEARBY";
       status.classList.remove("sentry-alert");
       message.textContent = "A guard is passing nearby. Wait before operating valves.";
       message.classList.remove("sentry-alert");
     } else {
+      this.setGuideMessage("The walkway is clear. Transfer pressure gently and bring both chambers close to 50.");
       status.textContent = "PATROLLING";
       status.classList.remove("sentry-alert");
       message.textContent = "The guard is away from the central work area.";
@@ -555,9 +844,15 @@ const Game = {
     this.lastActionMessage =
       `Pressure transferred: ${Math.abs(actualChange)} units.`;
 
-    this.score += 2;
+    const higherPressure = Math.max(this.leftPressure, this.rightPressure);
 
-    // Operating a valve creates sound that can attract the guard.
+    this.setGuideMessage(
+      higherPressure >= this.warningLimit
+        ? "Careful! One chamber is approaching a dangerous pressure. Reduce it before continuing."
+        : "Good work. Each adjustment moves pressure between the linked chambers. Aim for 50 in both."
+    );
+
+    this.score += 2;
     this.noiseLevel = Math.min(100, this.noiseLevel + 18);
 
     this.playValveSound();
