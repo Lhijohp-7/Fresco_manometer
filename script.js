@@ -1,7 +1,9 @@
+
 "use strict";
 
-// FRESCO MANOMETER
-// Commit 32: Renaissance Environments & Animated Master Guide
+/* FRESCO MANOMETER
+   COMMIT 34 — Final Gameplay Polish
+*/
 
 const Game = {
   currentLevel: 1,
@@ -10,283 +12,93 @@ const Game = {
   leftPressure: 30,
   rightPressure: 70,
   running: false,
+  paused: false,
   interval: null,
   soundOn: true,
   audio: null,
-  transferRatio: 1,
+  noiseLevel: 0,
+  detectionLevel: 0,
+  sentryPosition: 8,
+  sentryDirection: 1,
   lastActionMessage: "",
   warningLimit: 75,
   criticalLimit: 90,
   plasterStage: "FRESH",
-
-  sentryPosition: 8,
-  sentryDirection: 1,
-  noiseLevel: 0,
-  detectionLevel: 0,
+  actions: 0,
 
   levels: [
-    { name: "THE RENAISSANCE DOME", time: 90, target: 50, description: "Restore the balance beneath the great Renaissance dome." },
-    { name: "THE GRAND SCAFFOLD", time: 85, target: 50, description: "Maintain stability while working high above the grand hall." },
-    { name: "THE MOSAIC GALLERY", time: 80, target: 50, description: "Protect the delicate mosaic gallery with precise pressure control." },
-    { name: "THE ROYAL FRESCO HALL", time: 75, target: 50, description: "Restore the royal hall under increasing time pressure." },
-    { name: "THE MASTERPIECE CHAMBER", time: 70, target: 50, description: "Complete the final restoration with master-level precision." }
+    {
+      name: "THE RENAISSANCE DOME",
+      time: 90,
+      target: 50,
+      step: 3,
+      noise: 15,
+      description: "Restore the balance beneath the great Renaissance dome."
+    },
+    {
+      name: "THE GRAND SCAFFOLD",
+      time: 85,
+      target: 50,
+      step: 3,
+      noise: 18,
+      description: "Maintain stability while working high above the grand hall."
+    },
+    {
+      name: "THE MOSAIC GALLERY",
+      time: 80,
+      target: 50,
+      step: 4,
+      noise: 20,
+      description: "Protect the delicate mosaic gallery with precise pressure control."
+    },
+    {
+      name: "THE ROYAL FRESCO HALL",
+      time: 75,
+      target: 50,
+      step: 4,
+      noise: 22,
+      description: "Restore the royal hall under increasing time pressure."
+    },
+    {
+      name: "THE MASTERPIECE CHAMBER",
+      time: 70,
+      target: 50,
+      step: 5,
+      noise: 24,
+      description: "Complete the final restoration with master-level precision."
+    }
   ],
 
-  // RENAISSANCE ENVIRONMENTS
+  get level() {
+    return this.levels[this.currentLevel - 1];
+  },
+
   environmentMarkup() {
     const scenes = [
-      { name: "THE GREAT DOME", detail: "SUNLIT RESTORATION WORKSHOP", symbol: "✦" },
-      { name: "THE GRAND SCAFFOLD", detail: "THE HIGH GALLERY", symbol: "♜" },
-      { name: "THE MOSAIC GALLERY", detail: "THE ARTISAN'S PASSAGE", symbol: "❖" },
-      { name: "THE ROYAL FRESCO HALL", detail: "THE PALACE RESTORATION", symbol: "♛" },
-      { name: "THE MASTERPIECE CHAMBER", detail: "THE FINAL MASTERWORK", symbol: "✧" }
+      ["THE GREAT DOME", "SUNLIT RESTORATION WORKSHOP", "✦"],
+      ["THE GRAND SCAFFOLD", "THE HIGH GALLERY", "♜"],
+      ["THE MOSAIC GALLERY", "THE ARTISAN'S PASSAGE", "❖"],
+      ["THE ROYAL FRESCO HALL", "THE PALACE RESTORATION", "♛"],
+      ["THE MASTERPIECE CHAMBER", "THE FINAL MASTERWORK", "✧"]
     ];
 
-    const scene = scenes[this.currentLevel - 1] || scenes[0];
+    const scene = scenes[this.currentLevel - 1];
 
     return `
-      <style>
-        .renaissance-scene {
-          --scene-glow: rgba(222, 185, 119, .28);
-          position:relative;
-          height:145px;
-          margin:18px 0 20px;
-          overflow:hidden;
-          border:1px solid rgba(216,184,121,.34);
-          border-radius:10px;
-          background:
-            radial-gradient(ellipse at 50% 15%,var(--scene-glow),transparent 58%),
-            linear-gradient(180deg,#42504a 0%,#293c39 58%,#18292c 100%);
-          box-shadow:inset 0 0 35px rgba(0,0,0,.35);
-        }
-
-        .renaissance-scene.scene-2 {
-          --scene-glow:rgba(194,164,112,.24);
-          background:linear-gradient(180deg,#4a4c43,#293735 60%,#17272b);
-        }
-
-        .renaissance-scene.scene-3 {
-          --scene-glow:rgba(105,175,171,.25);
-          background:linear-gradient(180deg,#344b4b,#20383a 60%,#14272b);
-        }
-
-        .renaissance-scene.scene-4 {
-          --scene-glow:rgba(190,137,94,.28);
-          background:linear-gradient(180deg,#51443b,#342f2d 60%,#1c292b);
-        }
-
-        .renaissance-scene.scene-5 {
-          --scene-glow:rgba(220,190,133,.34);
-          background:linear-gradient(180deg,#555044,#303a35 60%,#17272b);
-        }
-
-        .scene-arch {
-          position:absolute;
-          left:50%;
-          bottom:-48px;
-          width:210px;
-          height:175px;
-          border:8px solid rgba(218,190,139,.34);
-          border-bottom:0;
-          border-radius:115px 115px 0 0;
-          transform:translateX(-50%);
-          box-shadow:0 0 0 8px rgba(20,29,28,.18),inset 0 0 24px rgba(244,213,158,.08);
-        }
-
-        .scene-arch:before {
-          content:"";
-          position:absolute;
-          inset:12px 12px 0;
-          border:2px solid rgba(238,211,163,.2);
-          border-bottom:0;
-          border-radius:100px 100px 0 0;
-        }
-
-        .scene-column {
-          position:absolute;
-          bottom:0;
-          width:34px;
-          height:105px;
-          border:1px solid rgba(231,202,151,.3);
-          background:linear-gradient(90deg,rgba(20,28,27,.55),rgba(215,187,136,.2),rgba(20,28,27,.55));
-        }
-
-        .scene-column:before,
-        .scene-column:after {
-          content:"";
-          position:absolute;
-          left:-7px;
-          width:46px;
-          height:8px;
-          border:1px solid rgba(231,202,151,.3);
-          background:rgba(175,146,99,.35);
-        }
-
-        .scene-column:before { top:0; }
-        .scene-column:after { bottom:0; }
-        .scene-column.left { left:13%; }
-        .scene-column.right { right:13%; }
-
-        .scene-light {
-          position:absolute;
-          top:-35px;
-          left:50%;
-          width:180px;
-          height:180px;
-          background:radial-gradient(circle,var(--scene-glow),transparent 70%);
-          transform:translateX(-50%);
-          animation:sceneLight 4s ease-in-out infinite alternate;
-        }
-
-        .scene-dust {
-          position:absolute;
-          inset:0;
-          background-image:radial-gradient(circle,rgba(245,218,165,.8) 1px,transparent 2px);
-          background-size:47px 39px;
-          opacity:.24;
-          animation:dustDrift 12s linear infinite;
-        }
-
-        .scene-caption {
-          position:absolute;
-          right:15px;
-          bottom:12px;
-          z-index:2;
-          color:#ead5ad;
-          font:bold .58rem Arial,sans-serif;
-          letter-spacing:2px;
-          text-shadow:0 2px 6px #10191b;
-        }
-
-        @keyframes sceneLight {
-          from { opacity:.45; }
-          to { opacity:1; }
-        }
-
-        @keyframes dustDrift {
-          from { background-position:0 0; }
-          to { background-position:47px -78px; }
-        }
-
-        /* MASTER LORENZO GUIDE */
-
-        .master-guide {
-          display:flex;
-          align-items:center;
-          gap:15px;
-          margin:17px 0;
-          padding:13px 16px;
-          border:1px solid rgba(216,184,121,.38);
-          border-radius:10px;
-          text-align:left;
-          background:linear-gradient(110deg,rgba(74,61,43,.72),rgba(25,39,39,.9));
-          box-shadow:0 8px 22px rgba(0,0,0,.18);
-        }
-
-        .guide-portrait {
-          position:relative;
-          flex:0 0 68px;
-          width:68px;
-          height:68px;
-          display:grid;
-          place-items:center;
-          border-radius:50%;
-          border:2px solid #c5a66f;
-          background:radial-gradient(circle,#d7bb83 0 43%,#776344 45% 60%,#293b37 62%);
-          box-shadow:0 0 18px rgba(216,184,121,.17);
-          animation:guideBreath 3.5s ease-in-out infinite;
-        }
-
-        .guide-face {
-          position:relative;
-          width:29px;
-          height:34px;
-          margin-top:7px;
-          border-radius:45% 45% 42% 42%;
-          background:linear-gradient(110deg,#d8a77e,#f0c79c 55%,#b77e5e);
-          box-shadow:inset -4px -2px 0 rgba(91,48,35,.12);
-        }
-
-        .guide-face:before {
-          content:"";
-          position:absolute;
-          top:-11px;
-          left:-5px;
-          width:39px;
-          height:14px;
-          border-radius:50% 50% 20% 20%;
-          background:#49372b;
-          border-bottom:3px solid #d6b575;
-        }
-
-        .guide-face:after {
-          content:"";
-          position:absolute;
-          left:7px;
-          bottom:8px;
-          width:15px;
-          height:3px;
-          border-bottom:1px solid #754d3c;
-          border-radius:50%;
-        }
-
-        .guide-robe {
-          position:absolute;
-          bottom:4px;
-          width:43px;
-          height:24px;
-          border-radius:18px 18px 10px 10px;
-          background:linear-gradient(90deg,#344b43,#a88b58,#344b43);
-          border-top:2px solid #e1c58d;
-        }
-
-        .guide-copy { min-width:0; }
-
-        .guide-name {
-          margin-bottom:5px;
-          color:#f0d49b;
-          font:bold .68rem Arial,sans-serif;
-          letter-spacing:1.8px;
-        }
-
-        #guideMessage {
-          margin:0;
-          color:#e1d4bb;
-          font-size:.88rem;
-          line-height:1.55;
-        }
-
-        @keyframes guideBreath {
-          0%,100% { transform:translateY(0); }
-          50% { transform:translateY(-4px); }
-        }
-
-        @media(max-width:520px) {
-          .renaissance-scene { height:118px; }
-          .master-guide { gap:11px; padding:11px; }
-          .guide-portrait {
-            flex-basis:58px;
-            width:58px;
-            height:58px;
-          }
-          #guideMessage { font-size:.8rem; }
-        }
-      </style>
-
-      <div class="renaissance-scene scene-${this.currentLevel}" aria-label="${scene.name}">
+      <div class="renaissance-scene scene-${this.currentLevel}">
         <div class="scene-light"></div>
         <div class="scene-arch"></div>
         <div class="scene-column left"></div>
         <div class="scene-column right"></div>
         <div class="scene-dust"></div>
-        <div class="scene-caption">${scene.symbol} ${scene.detail}</div>
+        <div class="scene-caption">${scene[2]} ${scene[1]}</div>
       </div>`;
   },
 
   guideMarkup(message) {
     return `
-      <section class="master-guide" aria-label="Master restorer's guidance">
-        <div class="guide-portrait" aria-hidden="true">
+      <section class="master-guide">
+        <div class="guide-portrait">
           <div class="guide-face"></div>
           <div class="guide-robe"></div>
         </div>
@@ -298,19 +110,24 @@ const Game = {
   },
 
   setGuideMessage(message) {
-    const guide = document.getElementById("guideMessage");
-    if (guide) guide.textContent = message;
+    const element = document.getElementById("guideMessage");
+    if (element) element.textContent = message;
   },
 
   initAudio() {
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    const AudioContextClass =
+      window.AudioContext || window.webkitAudioContext;
+
     if (!AudioContextClass) return;
 
     if (!this.audio) this.audio = new AudioContextClass();
-    if (this.audio.state === "suspended") this.audio.resume();
+
+    if (this.audio.state === "suspended") {
+      this.audio.resume();
+    }
   },
 
-  playTone(frequency, duration, type = "sine", volume = 0.07) {
+  playTone(frequency, duration, type = "sine", volume = 0.06) {
     if (!this.soundOn) return;
 
     this.initAudio();
@@ -320,12 +137,20 @@ const Game = {
     const gain = this.audio.createGain();
 
     oscillator.type = type;
-    oscillator.frequency.setValueAtTime(frequency, this.audio.currentTime);
+    oscillator.frequency.setValueAtTime(
+      frequency,
+      this.audio.currentTime
+    );
+
     gain.gain.setValueAtTime(volume, this.audio.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, this.audio.currentTime + duration);
+    gain.gain.exponentialRampToValueAtTime(
+      0.001,
+      this.audio.currentTime + duration
+    );
 
     oscillator.connect(gain);
     gain.connect(this.audio.destination);
+
     oscillator.start();
     oscillator.stop(this.audio.currentTime + duration);
   },
@@ -335,7 +160,11 @@ const Game = {
   },
 
   playTransferSound() {
-    this.playTone(560, 0.13, "sine", 0.045);
+    this.playTone(560, 0.13, "sine", 0.04);
+  },
+
+  playWarningSound() {
+    this.playTone(190, 0.18, "triangle", 0.035);
   },
 
   playSuccessSound() {
@@ -345,18 +174,14 @@ const Game = {
   },
 
   playFailureSound() {
-    this.playTone(300, 0.3, "sawtooth", 0.045);
-    setTimeout(() => this.playTone(220, 0.5, "sawtooth", 0.04), 250);
-  },
-
-  playWarningSound() {
-    this.playTone(190, 0.18, "triangle", 0.035);
+    this.playTone(300, 0.3, "sawtooth", 0.04);
+    setTimeout(() => this.playTone(220, 0.45, "sawtooth", 0.035), 250);
   },
 
   toggleSound() {
     this.soundOn = !this.soundOn;
-    const button = document.getElementById("soundButton");
 
+    const button = document.getElementById("soundButton");
     if (button) {
       button.textContent = this.soundOn ? "SOUND: ON" : "SOUND: OFF";
     }
@@ -369,15 +194,19 @@ const Game = {
 
   showLevels() {
     this.stopTimer();
+    this.running = false;
+    this.paused = false;
 
     document.getElementById("game-screen").innerHTML = `
       <div class="game-panel">
         <p class="game-eyebrow">THE MASTER'S EXPEDITION</p>
         <h1>FIVE GREAT CHALLENGES</h1>
         <p>Select a chamber to begin your restoration.</p>
+
         <button id="soundButton" class="secondary-button">
           SOUND: ${this.soundOn ? "ON" : "OFF"}
         </button>
+
         <div id="levelList" class="level-list"></div>
         <button id="levelBack" class="secondary-button">MAIN MENU</button>
       </div>`;
@@ -390,10 +219,18 @@ const Game = {
       const button = document.createElement("button");
       button.className = "level-button";
 
+      const difficulty = [
+        "BEGINNER",
+        "EASY",
+        "INTERMEDIATE",
+        "ADVANCED",
+        "MASTER"
+      ][index];
+
       button.innerHTML = `
         <span>LEVEL 0${index + 1}</span>
         <strong>${level.name}</strong>
-        <small>${["BEGINNER", "EASY", "INTERMEDIATE", "ADVANCED", "MASTER"][index]}</small>`;
+        <small>${difficulty} · ${level.time} SECONDS</small>`;
 
       button.addEventListener("click", () => {
         this.currentLevel = index + 1;
@@ -410,16 +247,21 @@ const Game = {
   },
 
   showBriefing() {
-    const level = this.levels[this.currentLevel - 1];
+    const level = this.level;
 
     document.getElementById("game-screen").innerHTML = `
       <div class="game-panel">
-        <p class="game-eyebrow">RESTORATION BRIEFING · LEVEL 0${this.currentLevel}</p>
+        <p class="game-eyebrow">
+          RESTORATION BRIEFING · LEVEL 0${this.currentLevel}
+        </p>
+
         <h1>${level.name}</h1>
 
         ${this.environmentMarkup()}
 
-        ${this.guideMarkup("Welcome, apprentice. Study the pressure gauges, work carefully, and preserve this masterpiece.")}
+        ${this.guideMarkup(
+          "Welcome, apprentice. Study the gauges and preserve this masterpiece."
+        )}
 
         <p>${level.description}</p>
 
@@ -427,20 +269,32 @@ const Game = {
           <div>DRYING TIME<strong>${level.time}s</strong></div>
           <div>TARGET<strong>${level.target}</strong></div>
           <div>CHAMBERS<strong>02</strong></div>
+          <div>VALVE STEP<strong>${level.step}</strong></div>
         </div>
 
         <p class="instruction">
-          Balance both connected chambers within 5 points of the target.
+          Balance BOTH chambers within 5 points of the target.
         </p>
+
         <p class="instruction">
           Complete the restoration before the lime plaster dries.
         </p>
+
         <p class="instruction">
-          WATCH THE PATROLLING SENTRIES. Loud valve work can attract their attention.
+          Valve operation creates noise. Avoid attracting the patrolling sentry.
         </p>
 
-        <button id="beginLevelButton" class="primary-button">BEGIN RESTORATION</button>
-        <button id="briefingBackButton" class="secondary-button">LEVEL SELECTION</button>
+        <p class="instruction">
+          Laptop: use the arrow keys. Phone: use the four touch controls.
+        </p>
+
+        <button id="beginLevelButton" class="primary-button">
+          BEGIN RESTORATION
+        </button>
+
+        <button id="briefingBackButton" class="secondary-button">
+          LEVEL SELECTION
+        </button>
       </div>`;
 
     document.getElementById("beginLevelButton").addEventListener(
@@ -453,20 +307,23 @@ const Game = {
   },
 
   startLevel() {
-    const level = this.levels[this.currentLevel - 1];
+    const level = this.level;
 
     this.stopTimer();
+
     this.timer = level.time;
     this.score = 0;
     this.leftPressure = 30;
     this.rightPressure = 70;
-    this.lastActionMessage = "";
-    this.plasterStage = "FRESH";
-    this.sentryPosition = 8;
-    this.sentryDirection = 1;
     this.noiseLevel = 0;
     this.detectionLevel = 0;
+    this.sentryPosition = 8;
+    this.sentryDirection = 1;
+    this.lastActionMessage = "";
+    this.plasterStage = "FRESH";
+    this.actions = 0;
     this.running = true;
+    this.paused = false;
 
     document.getElementById("game-screen").innerHTML = `
       <style>
@@ -479,7 +336,6 @@ const Game = {
           color:#f0dfbd;
           text-align:left;
         }
-
         .sentry-heading {
           display:flex;
           justify-content:space-between;
@@ -489,7 +345,6 @@ const Game = {
           letter-spacing:1.4px;
           font-weight:bold;
         }
-
         .patrol-track {
           position:relative;
           height:58px;
@@ -500,7 +355,6 @@ const Game = {
           background:repeating-linear-gradient(90deg,#44382d 0 28px,#594733 28px 31px);
           overflow:hidden;
         }
-
         .patrol-sentry {
           position:absolute;
           top:4px;
@@ -511,7 +365,6 @@ const Game = {
           transition:left .85s linear;
           filter:drop-shadow(0 0 7px rgba(255,205,115,.65));
         }
-
         .patrol-zone {
           position:absolute;
           left:30%;
@@ -521,7 +374,6 @@ const Game = {
           border-left:1px dashed rgba(255,160,120,.6);
           border-right:1px dashed rgba(255,160,120,.6);
         }
-
         .meter-track {
           height:10px;
           margin:7px 0 12px;
@@ -529,7 +381,6 @@ const Game = {
           border-radius:20px;
           overflow:hidden;
         }
-
         .meter-fill {
           width:0%;
           height:100%;
@@ -537,31 +388,37 @@ const Game = {
           transition:width .3s ease,background .3s ease;
           background:#75b98b;
         }
-
         .sentry-caption {
           margin:4px 0;
           font-size:.82rem;
           color:#d7c7a8;
         }
-
         .sentry-alert {
           color:#ffb27c !important;
           animation:sentryPulse .8s infinite alternate;
         }
-
         @keyframes sentryPulse {
           from { opacity:.65; }
           to { opacity:1; }
         }
+        .game-paused {
+          opacity:.65;
+          filter:saturate(.5);
+        }
       </style>
 
-      <div class="game-panel">
-        <p class="game-eyebrow">LEVEL 0${this.currentLevel} · RESTORATION IN PROGRESS</p>
+      <div class="game-panel" id="activeGamePanel">
+        <p class="game-eyebrow">
+          LEVEL 0${this.currentLevel} · RESTORATION IN PROGRESS
+        </p>
+
         <h1>${level.name}</h1>
 
         ${this.environmentMarkup()}
 
-        ${this.guideMarkup("I shall guide you. Keep both chambers near 50, and watch the sentry before touching the valves.")}
+        ${this.guideMarkup(
+          "Keep both chambers near 50. Watch the sentry before touching the valves."
+        )}
 
         <div class="game-stats">
           <div>PLASTER TIME<strong id="timerValue">${this.timer}</strong></div>
@@ -593,12 +450,16 @@ const Game = {
             <div id="patrolSentry" class="patrol-sentry">🛡️</div>
           </div>
 
-          <p class="sentry-caption">NOISE LEVEL: <strong id="noiseValue">0%</strong></p>
+          <p class="sentry-caption">
+            NOISE LEVEL: <strong id="noiseValue">0%</strong>
+          </p>
           <div class="meter-track">
             <div id="noiseBar" class="meter-fill"></div>
           </div>
 
-          <p class="sentry-caption">SENTRY DETECTION: <strong id="detectionValue">0%</strong></p>
+          <p class="sentry-caption">
+            SENTRY DETECTION: <strong id="detectionValue">0%</strong>
+          </p>
           <div class="meter-track">
             <div id="detectionBar" class="meter-fill"></div>
           </div>
@@ -609,18 +470,21 @@ const Game = {
         </div>
 
         <p class="instruction">
-          Balance both chambers. Adjusting one chamber transfers pressure to the other.
+          Adjusting one chamber transfers pressure to the other.
         </p>
+
         <p class="instruction">
           SAFE: BELOW 75 · WARNING: 75–89 · CRITICAL: 90
         </p>
+
         <p class="instruction">
-          KEYBOARD: ← / → for Chamber A · ↓ / ↑ for Chamber B
+          KEYBOARD: ← / → Chamber A · ↓ / ↑ Chamber B
         </p>
 
         <div class="chambers">
           <div class="chamber" id="leftChamber">
             <h3>CHAMBER A</h3>
+
             <div class="instrument-gauge">
               <div class="gauge-ticks">0&nbsp;&nbsp;&nbsp;&nbsp; 50&nbsp;&nbsp;&nbsp;&nbsp;100</div>
               <div class="gauge-dial">
@@ -629,9 +493,11 @@ const Game = {
                 <span class="dial-unit">PRESSURE</span>
               </div>
             </div>
+
             <div class="pressure-tank">
               <div id="leftLiquid" class="liquid"></div>
             </div>
+
             <strong id="leftValue">30</strong>
             <p id="leftWarning" class="pressure-warning">NORMAL PRESSURE</p>
           </div>
@@ -640,6 +506,7 @@ const Game = {
 
           <div class="chamber" id="rightChamber">
             <h3>CHAMBER B</h3>
+
             <div class="instrument-gauge">
               <div class="gauge-ticks">0&nbsp;&nbsp;&nbsp;&nbsp; 50&nbsp;&nbsp;&nbsp;&nbsp;100</div>
               <div class="gauge-dial">
@@ -648,9 +515,11 @@ const Game = {
                 <span class="dial-unit">PRESSURE</span>
               </div>
             </div>
+
             <div class="pressure-tank">
               <div id="rightLiquid" class="liquid"></div>
             </div>
+
             <strong id="rightValue">70</strong>
             <p id="rightWarning" class="pressure-warning">NORMAL PRESSURE</p>
           </div>
@@ -670,6 +539,7 @@ const Game = {
         <button id="soundButton" class="secondary-button">
           SOUND: ${this.soundOn ? "ON" : "OFF"}
         </button>
+
         <button id="pauseButton" class="secondary-button">PAUSE</button>
         <button id="exitButton" class="secondary-button">EXIT LEVEL</button>
       </div>`;
@@ -680,7 +550,7 @@ const Game = {
     this.updateSentryDisplay();
 
     this.interval = setInterval(() => {
-      if (!this.running) return;
+      if (!this.running || this.paused) return;
 
       this.timer--;
 
@@ -701,7 +571,7 @@ const Game = {
   updatePlasterDisplay() {
     const percentage = Math.max(
       0,
-      (this.timer / this.levels[this.currentLevel - 1].time) * 100
+      (this.timer / this.level.time) * 100
     );
 
     const bar = document.getElementById("plasterBar");
@@ -717,16 +587,19 @@ const Game = {
     if (percentage > 60) {
       this.plasterStage = "FRESH";
       stage.textContent = "FRESH";
-      message.textContent = "Fresh plaster — begin the restoration promptly.";
+      message.textContent =
+        "Fresh plaster — begin the restoration promptly.";
     } else if (percentage > 30) {
       this.plasterStage = "DRYING";
       stage.textContent = "DRYING";
-      message.textContent = "The lime plaster is beginning to dry. Work efficiently.";
+      message.textContent =
+        "The lime plaster is beginning to dry. Work efficiently.";
       panel.classList.add("plaster-warning");
     } else {
       this.plasterStage = "ALMOST DRY";
       stage.textContent = "ALMOST DRY";
-      message.textContent = "Urgent! The plaster is nearly dry. Finish the restoration!";
+      message.textContent =
+        "Urgent! The plaster is nearly dry. Finish the restoration!";
       panel.classList.add("plaster-critical");
     }
   },
@@ -744,13 +617,19 @@ const Game = {
 
     this.noiseLevel = Math.max(0, this.noiseLevel - 9);
 
-    const sentryNearby =
+    const nearby =
       this.sentryPosition >= 30 && this.sentryPosition <= 70;
 
-    if (sentryNearby && this.noiseLevel >= 25) {
-      this.detectionLevel = Math.min(100, this.detectionLevel + 22);
+    if (nearby && this.noiseLevel >= 25) {
+      this.detectionLevel = Math.min(
+        100,
+        this.detectionLevel + 22
+      );
     } else {
-      this.detectionLevel = Math.max(0, this.detectionLevel - 20);
+      this.detectionLevel = Math.max(
+        0,
+        this.detectionLevel - 20
+      );
     }
 
     this.updateSentryDisplay();
@@ -772,7 +651,6 @@ const Game = {
     if (!sentry || !noiseBar || !detectionBar) return;
 
     sentry.style.left = this.sentryPosition + "%";
-
     noiseBar.style.width = this.noiseLevel + "%";
     detectionBar.style.width = this.detectionLevel + "%";
 
@@ -790,25 +668,33 @@ const Game = {
       this.sentryPosition >= 30 && this.sentryPosition <= 70;
 
     if (this.detectionLevel >= 65) {
-      this.setGuideMessage("The guard is suspicious! Stop operating the valves until the patrol moves away.");
+      this.setGuideMessage(
+        "The guard is suspicious! Stop operating the valves until the patrol moves away."
+      );
       status.textContent = "ALERT!";
       status.classList.add("sentry-alert");
-      message.textContent = "The guard is suspicious! Stop making noise!";
+      message.textContent = "The guard is suspicious! Stay quiet!";
       message.classList.add("sentry-alert");
     } else if (nearby && this.noiseLevel >= 25) {
-      this.setGuideMessage("The sentry heard the valves. Be patient and let the noise fade before working again.");
+      this.setGuideMessage(
+        "The sentry heard the valves. Let the noise fade before working again."
+      );
       status.textContent = "SUSPICIOUS";
       status.classList.remove("sentry-alert");
       message.textContent = "The guard heard something. Stay quiet!";
       message.classList.remove("sentry-alert");
     } else if (nearby) {
-      this.setGuideMessage("The guard is passing nearby. Wait for a safer moment before adjusting pressure.");
+      this.setGuideMessage(
+        "The guard is passing nearby. Wait for a safer moment before adjusting pressure."
+      );
       status.textContent = "NEARBY";
       status.classList.remove("sentry-alert");
-      message.textContent = "A guard is passing nearby. Wait before operating valves.";
+      message.textContent = "A guard is passing nearby.";
       message.classList.remove("sentry-alert");
     } else {
-      this.setGuideMessage("The walkway is clear. Transfer pressure gently and bring both chambers close to 50.");
+      this.setGuideMessage(
+        "The walkway is clear. Transfer pressure gently and bring both chambers close to 50."
+      );
       status.textContent = "PATROLLING";
       status.classList.remove("sentry-alert");
       message.textContent = "The guard is away from the central work area.";
@@ -816,10 +702,11 @@ const Game = {
     }
   },
 
-  adjustPressure(side, amount) {
-    if (!this.running) return;
+  adjustPressure(side, direction) {
+    if (!this.running || this.paused) return;
 
-    let actualChange;
+    const amount = direction * this.level.step;
+    let actualChange = 0;
 
     if (side === "left") {
       actualChange = Math.max(
@@ -841,22 +728,36 @@ const Game = {
 
     if (actualChange === 0) return;
 
+    this.actions++;
+    this.score += 2;
+
     this.lastActionMessage =
       `Pressure transferred: ${Math.abs(actualChange)} units.`;
 
-    const higherPressure = Math.max(this.leftPressure, this.rightPressure);
-
-    this.setGuideMessage(
-      higherPressure >= this.warningLimit
-        ? "Careful! One chamber is approaching a dangerous pressure. Reduce it before continuing."
-        : "Good work. Each adjustment moves pressure between the linked chambers. Aim for 50 in both."
+    this.noiseLevel = Math.min(
+      100,
+      this.noiseLevel + this.level.noise
     );
-
-    this.score += 2;
-    this.noiseLevel = Math.min(100, this.noiseLevel + 18);
 
     this.playValveSound();
     this.playTransferSound();
+
+    const higher = Math.max(
+      this.leftPressure,
+      this.rightPressure
+    );
+
+    if (higher >= this.warningLimit) {
+      this.playWarningSound();
+      this.setGuideMessage(
+        "Careful! One chamber is approaching dangerous pressure. Reduce it before continuing."
+      );
+    } else {
+      this.setGuideMessage(
+        "Good work. Each adjustment moves pressure between the linked chambers. Aim for 50 in both."
+      );
+    }
+
     this.updateSentryDisplay();
 
     if (
@@ -868,52 +769,65 @@ const Game = {
       return;
     }
 
-    if (
-      this.leftPressure >= this.warningLimit ||
-      this.rightPressure >= this.warningLimit
-    ) {
-      this.playWarningSound();
-    }
-
     this.updateDisplay();
   },
 
   bindControls() {
     document.getElementById("leftDown").addEventListener(
-      "click", () => this.adjustPressure("left", -3)
+      "click", () => this.adjustPressure("left", -1)
     );
 
     document.getElementById("leftUp").addEventListener(
-      "click", () => this.adjustPressure("left", 3)
+      "click", () => this.adjustPressure("left", 1)
     );
 
     document.getElementById("rightDown").addEventListener(
-      "click", () => this.adjustPressure("right", -3)
+      "click", () => this.adjustPressure("right", -1)
     );
 
     document.getElementById("rightUp").addEventListener(
-      "click", () => this.adjustPressure("right", 3)
+      "click", () => this.adjustPressure("right", 1)
     );
 
     document.getElementById("soundButton").addEventListener(
       "click", () => this.toggleSound()
     );
 
-    document.getElementById("pauseButton").addEventListener("click", () => {
-      this.running = !this.running;
+    document.getElementById("pauseButton").addEventListener(
+      "click", () => this.togglePause()
+    );
 
-      document.getElementById("pauseButton").textContent =
-        this.running ? "PAUSE" : "RESUME";
+    document.getElementById("exitButton").addEventListener(
+      "click", () => {
+        this.running = false;
+        this.stopTimer();
+        this.showLevels();
+      }
+    );
+  },
 
-      document.getElementById("statusMessage").textContent =
-        this.running ? "Restoration resumed." : "Restoration paused.";
-    });
+  togglePause() {
+    if (!this.running) return;
 
-    document.getElementById("exitButton").addEventListener("click", () => {
-      this.running = false;
-      this.stopTimer();
-      this.showLevels();
-    });
+    this.paused = !this.paused;
+
+    const button = document.getElementById("pauseButton");
+    const panel = document.getElementById("activeGamePanel");
+    const message = document.getElementById("statusMessage");
+
+    if (button) {
+      button.textContent = this.paused ? "RESUME" : "PAUSE";
+    }
+
+    if (panel) {
+      panel.classList.toggle("game-paused", this.paused);
+    }
+
+    if (message) {
+      message.textContent = this.paused
+        ? "RESTORATION PAUSED — take your time."
+        : "Restoration resumed. Continue carefully.";
+    }
   },
 
   updateWarning(side, pressure, target) {
@@ -944,8 +858,14 @@ const Game = {
   },
 
   updateDisplay() {
-    document.getElementById("leftValue").textContent = this.leftPressure;
-    document.getElementById("rightValue").textContent = this.rightPressure;
+    const leftValue = document.getElementById("leftValue");
+    if (!leftValue) return;
+
+    document.getElementById("leftValue").textContent =
+      this.leftPressure;
+
+    document.getElementById("rightValue").textContent =
+      this.rightPressure;
 
     document.getElementById("leftLiquid").style.height =
       this.leftPressure + "%";
@@ -953,7 +873,8 @@ const Game = {
     document.getElementById("rightLiquid").style.height =
       this.rightPressure + "%";
 
-    document.getElementById("scoreValue").textContent = this.score;
+    document.getElementById("scoreValue").textContent =
+      this.score;
 
     document.getElementById("leftNeedle").style.transform =
       `rotate(${this.leftPressure * 1.8 - 90}deg)`;
@@ -961,7 +882,7 @@ const Game = {
     document.getElementById("rightNeedle").style.transform =
       `rotate(${this.rightPressure * 1.8 - 90}deg)`;
 
-    const target = this.levels[this.currentLevel - 1].target;
+    const target = this.level.target;
 
     this.updateWarning("left", this.leftPressure, target);
     this.updateWarning("right", this.rightPressure, target);
@@ -987,11 +908,17 @@ const Game = {
     }
   },
 
-  finishLevel(success, blowout = false, dryingExpired = false, guardDetected = false) {
+  finishLevel(
+    success,
+    blowout = false,
+    dryingExpired = false,
+    guardDetected = false
+  ) {
     if (!this.running) return;
 
     this.stopTimer();
     this.running = false;
+    this.paused = false;
 
     if (success) {
       this.playSuccessSound();
@@ -1002,42 +929,48 @@ const Game = {
     const finalLevel =
       success && this.currentLevel === this.levels.length;
 
-    const level = this.levels[this.currentLevel - 1];
+    const level = this.level;
+
+    let heading = "THE PLASTER HAS DRIED";
+    let description =
+      "The lime plaster dried before the restoration could be completed.";
+
+    if (finalLevel) {
+      heading = "MASTER RESTORER!";
+      description =
+        "All five chambers have been successfully restored. You have completed the Renaissance challenge!";
+    } else if (success) {
+      heading = "MISSION ACCOMPLISHED";
+      description =
+        `${level.name} has been restored. The pressure is balanced.`;
+    } else if (guardDetected) {
+      heading = "THE SENTRY FOUND YOU!";
+      description =
+        "The sentry detected too much noise near the restoration area.";
+    } else if (blowout) {
+      heading = "PRESSURE BLOWOUT!";
+      description =
+        "The critical pressure limit was exceeded. The restoration system became unstable.";
+    } else if (!dryingExpired) {
+      heading = "MISSION FAILED";
+      description = "The restoration could not be completed.";
+    }
 
     document.getElementById("game-screen").innerHTML = `
-      <div class="game-panel">
-        <p class="game-eyebrow">RESTORATION REPORT · LEVEL 0${this.currentLevel}</p>
-
-        <h1>
-          ${finalLevel
-            ? "MASTER RESTORER!"
-            : success
-              ? "MISSION ACCOMPLISHED"
-              : guardDetected
-                ? "THE SENTRY FOUND YOU!"
-                : blowout
-                  ? "PRESSURE BLOWOUT!"
-                  : "THE PLASTER HAS DRIED"}
-        </h1>
-
-        <p>
-          ${finalLevel
-            ? "All five chambers have been successfully restored."
-            : success
-              ? `${level.name} has been restored. The pressure is balanced.`
-              : guardDetected
-                ? "The sentry detected too much noise near the restoration area. The mission has been interrupted."
-                : blowout
-                  ? "The critical pressure limit was exceeded. The restoration system became unstable."
-                  : dryingExpired
-                    ? "The lime plaster dried before the restoration could be completed."
-                    : "The restoration could not be completed."}
+      <div class="game-panel ${success ? "success-message" : "failure-message"}">
+        <p class="game-eyebrow">
+          RESTORATION REPORT · LEVEL 0${this.currentLevel}
         </p>
+
+        <h1 class="result-title">${heading}</h1>
+
+        <p>${description}</p>
 
         <div class="game-stats">
           <div>FINAL SCORE<strong>${this.score}</strong></div>
           <div>TIME LEFT<strong>${this.timer}s</strong></div>
           <div>LEVEL<strong>0${this.currentLevel}</strong></div>
+          <div>VALVE ACTIONS<strong>${this.actions}</strong></div>
         </div>
 
         <p class="instruction">
@@ -1051,7 +984,11 @@ const Game = {
         </p>
 
         <button id="retryButton" class="primary-button">
-          ${finalLevel ? "LEVEL SELECTION" : success ? "CONTINUE" : "TRY AGAIN"}
+          ${finalLevel
+            ? "LEVEL SELECTION"
+            : success
+              ? "CONTINUE TO NEXT LEVEL"
+              : "TRY AGAIN"}
         </button>
 
         <button id="levelsButton" class="secondary-button">
@@ -1059,14 +996,16 @@ const Game = {
         </button>
       </div>`;
 
-    document.getElementById("retryButton").addEventListener("click", () => {
-      if (finalLevel) {
-        this.showLevels();
-      } else {
-        if (success) this.currentLevel++;
-        this.showBriefing();
+    document.getElementById("retryButton").addEventListener(
+      "click", () => {
+        if (finalLevel) {
+          this.showLevels();
+        } else {
+          if (success) this.currentLevel++;
+          this.showBriefing();
+        }
       }
-    });
+    );
 
     document.getElementById("levelsButton").addEventListener(
       "click", () => this.showLevels()
@@ -1074,7 +1013,10 @@ const Game = {
   },
 
   stopTimer() {
-    if (this.interval) clearInterval(this.interval);
+    if (this.interval) {
+      clearInterval(this.interval);
+    }
+
     this.interval = null;
   }
 };
@@ -1084,14 +1026,14 @@ document.addEventListener("DOMContentLoaded", () => {
     "click", () => Game.showLevels()
   );
 
-  document.addEventListener("keydown", (event) => {
-    if (!Game.running) return;
+  document.addEventListener("keydown", event => {
+    if (!Game.running || Game.paused) return;
 
     const controls = {
-      ArrowLeft: ["left", -3],
-      ArrowRight: ["left", 3],
-      ArrowDown: ["right", -3],
-      ArrowUp: ["right", 3]
+      ArrowLeft: ["left", -1],
+      ArrowRight: ["left", 1],
+      ArrowDown: ["right", -1],
+      ArrowUp: ["right", 1]
     };
 
     const action = controls[event.key];
