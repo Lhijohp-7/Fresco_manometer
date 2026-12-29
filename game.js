@@ -111,6 +111,8 @@ const state = {
     hoistUsed: false,    // toggled pulley safely
     blowoutOccurred: false,
     completed: false,
+    failed: false,
+    timeLeft: 0, // > 0 for timed levels (Level 3)
     showModal: false,
   },
   tanks: {
@@ -261,10 +263,18 @@ function adjustPressure(delta) {
   }
   cureTimerEl.textContent = maxRemaining > 0 ? `Cure: ${Math.ceil(maxRemaining)}s` : "Cured!";
 
-  // Update Level challenges
-  const optMin = state.level.number === 2 ? 105 : 100;
-  const optMax = state.level.number === 2 ? 135 : 140;
-  if (!state.level.completed) {
+  // Update Level challenges & timed countdown
+  const optMin = state.level.number === 3 ? 110 : state.level.number === 2 ? 105 : 100;
+  const optMax = state.level.number === 3 ? 130 : state.level.number === 2 ? 135 : 140;
+  if (!state.level.completed && !state.level.failed) {
+    if (state.level.number === 3) {
+      state.level.timeLeft = Math.max(0, state.level.timeLeft - dt);
+      if (state.level.timeLeft <= 0) {
+        state.level.failed = true;
+        state.level.showModal = true;
+        playSFX("blowout");
+      }
+    }
     if (state.pressure >= optMin && state.pressure <= optMax) {
       state.level.optimalHold = Math.min(state.level.optimalTarget, state.level.optimalHold + dt);
     }
@@ -324,31 +334,41 @@ window.addEventListener("keydown", (e) => {
   if (k === "q") adjustPressure(-8);
   if (k === "r") adjustPressure(8);
   if (k === "enter" && state.level.showModal) resetLevel(state.level.number);
-  if (k === "n" && state.level.showModal) resetLevel(2);
-  if (k === "c" && state.level.showModal) state.level.showModal = false;
+  if (k === "n" && state.level.showModal && state.level.completed && state.level.number < 3) {
+    resetLevel(state.level.number + 1);
+  }
+  if (k === "c" && state.level.showModal && !state.level.failed) state.level.showModal = false;
   keys.add(k);
 });
 
 function resetLevel(levelNum = 1) {
-  state.pressure = levelNum === 2 ? 148 : 120;
+  state.pressure = levelNum === 3 ? 158 : levelNum === 2 ? 148 : 120;
   state.blowoutTimer = 0;
   state.shakeTimer = 0;
   state.level.number = levelNum;
-  state.level.name = levelNum === 2 ? "Level 2: The High Dome Surge" : "Level 1: The Dome's First Coat";
-  state.level.optimalTarget = levelNum === 2 ? 8 : 5;
+  state.level.name =
+    levelNum === 3
+      ? "Level 3: The Final Cupola"
+      : levelNum === 2
+      ? "Level 2: The High Dome Surge"
+      : "Level 1: The Dome's First Coat";
+  state.level.optimalTarget = levelNum === 3 ? 10 : levelNum === 2 ? 8 : 5;
   state.level.optimalHold = 0;
   state.level.hoistUsed = false;
   state.level.blowoutOccurred = false;
   state.level.completed = false;
+  state.level.failed = false;
+  state.level.timeLeft = levelNum === 3 ? 45 : 0;
   state.level.showModal = false;
   for (const p of plasterPatches) {
     p.moisture = 1.0;
   }
   for (const s of sentries) {
-    s.hearingRadius = levelNum === 2 ? 210 : 165;
-    s.speed = levelNum === 2 ? 48 : 35;
+    s.hearingRadius = levelNum === 3 ? 240 : levelNum === 2 ? 210 : 165;
+    s.speed = levelNum === 3 ? 60 : levelNum === 2 ? 48 : 35;
     s.alertState = "patrol";
     s.investigateX = null;
+    s.suspicion = 0;
   }
   updatePressureHUD();
 }
@@ -599,7 +619,7 @@ function update(dt) {
   state.tanks.scaffold += (scaffoldTarget - state.tanks.scaffold) * flowRate * 1.4;
 
   // Realistic hydraulic pressure changes (surges + pulley load)
-  const surgeMult = state.level.number === 2 ? 4.8 : 2.8;
+  const surgeMult = state.level.number === 3 ? 6.5 : state.level.number === 2 ? 4.8 : 2.8;
   const surge = (Math.sin(state.time * 0.45) + Math.sin(state.time * 1.15) * 0.6) * surgeMult;
   const pulleyLoad = state.pulleyDir * -3.5; // hoisting draws pressure, lowering adds
   if (state.blowoutTimer > 0) {
@@ -680,10 +700,18 @@ function update(dt) {
   }
   cureTimerEl.textContent = maxRemaining > 0 ? `Cure: ${Math.ceil(maxRemaining)}s` : "Cured!";
 
-  // Update Level challenges
-  const optMin = state.level.number === 2 ? 105 : 100;
-  const optMax = state.level.number === 2 ? 135 : 140;
-  if (!state.level.completed) {
+  // Update Level challenges & timed countdown
+  const optMin = state.level.number === 3 ? 110 : state.level.number === 2 ? 105 : 100;
+  const optMax = state.level.number === 3 ? 130 : state.level.number === 2 ? 135 : 140;
+  if (!state.level.completed && !state.level.failed) {
+    if (state.level.number === 3) {
+      state.level.timeLeft = Math.max(0, state.level.timeLeft - dt);
+      if (state.level.timeLeft <= 0) {
+        state.level.failed = true;
+        state.level.showModal = true;
+        playSFX("blowout");
+      }
+    }
     if (state.pressure >= optMin && state.pressure <= optMax) {
       state.level.optimalHold = Math.min(state.level.optimalTarget, state.level.optimalHold + dt);
     }
@@ -1433,6 +1461,14 @@ function drawLevelHUD() {
   ctx.textAlign = "left";
   ctx.fillText(state.level.name, x + 10, y + 18);
 
+  if (state.level.number === 3) {
+    ctx.fillStyle = state.level.timeLeft <= 10 ? "#ff5c5c" : "#f5c26b";
+    ctx.font = "bold 11px system-ui, sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText(`${Math.ceil(state.level.timeLeft)}s`, x + w - 10, y + 18);
+    ctx.textAlign = "left";
+  }
+
   ctx.font = "11px system-ui, sans-serif";
   const c1 = state.level.optimalHold >= state.level.optimalTarget;
   const c2 = state.level.hoistUsed;
@@ -1466,10 +1502,15 @@ function drawCompletionModal() {
   ctx.lineWidth = 2;
   ctx.strokeRect(mx, my, mw, mh);
 
-  ctx.fillStyle = "#d4af37";
+  ctx.fillStyle = state.level.failed ? "#ff5c5c" : "#d4af37";
   ctx.font = "bold 22px Georgia, serif";
   ctx.textAlign = "center";
-  ctx.fillText(`LEVEL ${state.level.number} COMPLETE`, W / 2, my + 36);
+  const title = state.level.failed
+    ? "TIME'S UP!"
+    : state.level.number === 3
+    ? "GRAND MASTERPIECE COMPLETE"
+    : `LEVEL ${state.level.number} COMPLETE`;
+  ctx.fillText(title, W / 2, my + 36);
 
   const rating = state.level.blowoutOccurred ? "Apprentice Mason" : "Master Artisan (No Blowouts!)";
   ctx.fillStyle = state.level.blowoutOccurred ? "#e7cca8" : "#8de0a6";
@@ -1484,7 +1525,12 @@ function drawCompletionModal() {
 
   ctx.fillStyle = "#c2b59b";
   ctx.font = "12px system-ui, sans-serif";
-  ctx.fillText("Press [N] for Level 2  |  [Enter] Replay  |  [C] Freeplay", W / 2, my + 178);
+  const footer = state.level.failed
+    ? "Press [Enter] to Retry Level 3"
+    : state.level.number < 3
+    ? `Press [N] for Level ${state.level.number + 1}  |  [Enter] Replay  |  [C] Freeplay`
+    : "Press [Enter] to Replay  |  Press [C] for Freeplay";
+  ctx.fillText(footer, W / 2, my + 178);
 }
 
 function render() {
