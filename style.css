@@ -9,9 +9,9 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: #12141c;
-  color: #e6e9ef;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: #161210;
+  color: #f3ead8;
+  font-family: Georgia, "Times New Roman", serif;
 }
 
 .game-wrapper {
@@ -24,26 +24,28 @@ body {
 
 .hud {
   width: 100%;
-  max-width: 800px;
+  max-width: 960px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 1rem;
+  font-size: 1.05rem;
   font-weight: 600;
+  letter-spacing: 0.02em;
 }
 
 .controls-hint {
-  font-size: 0.875rem;
+  font-size: 0.85rem;
   font-weight: 400;
-  color: #9aa4b2;
+  color: #c2b59b;
+  font-family: system-ui, -apple-system, sans-serif;
 }
 
 #gameCanvas {
   display: block;
   max-width: 100%;
   height: auto;
-  background-color: #1b1f2b;
-  border: 2px solid #2e3446;
-  border-radius: 8px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  background-color: #231d18;
+  border: 2px solid #4a3b2c;
+  border-radius: 6px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
 }
