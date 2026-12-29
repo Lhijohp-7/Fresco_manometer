@@ -150,6 +150,7 @@ const sentries = [
     alertState: "patrol", // "patrol" | "investigate" | "alert"
     investigateX: null,
     alertTimer: 0,
+    suspicion: 0,         // 0..100
     hearingRadius: 165,
     name: "Sentry Lorenzo",
     lines: [
@@ -170,6 +171,7 @@ const sentries = [
     alertState: "patrol",
     investigateX: null,
     alertTimer: 0,
+    suspicion: 0,
     hearingRadius: 165,
     name: "Sentry Matteo",
     lines: [
@@ -206,11 +208,32 @@ function emitSound(x, y, maxR, isLoud = false) {
 
   for (const s of sentries) {
     const dist = Math.hypot(s.x - x, s.y - y);
-    if (dist <= maxR + s.hearingRadius * 0.4) {
+    const effectiveRange = maxR + s.hearingRadius * 0.45;
+    if (dist <= effectiveRange) {
+      const proximity = 1 - dist / effectiveRange;
+      const gain = isLoud ? 100 : Math.round(28 + proximity * 42);
+      s.suspicion = Math.min(100, s.suspicion + gain);
       s.investigateX = Math.max(110, Math.min(W - 110, x));
-      s.alertState = isLoud ? "alert" : "investigate";
-      s.alertTimer = isLoud ? 4.5 : 3.0;
       s.pauseTimer = 0;
+
+      if (s.suspicion >= 75) {
+        if (s.alertState !== "alert") playSFX("alert");
+        s.alertState = "alert";
+        s.alertTimer = 5.0;
+        // Coordinate with nearby sentries
+        for (const peer of sentries) {
+          if (peer !== s && Math.hypot(peer.x - s.x, peer.y - s.y) < 260) {
+            peer.suspicion = Math.max(peer.suspicion, 55);
+            peer.investigateX = s.investigateX;
+            peer.alertState = "investigate";
+            peer.alertTimer = 3.5;
+          }
+        }
+      } else if (s.suspicion >= 30) {
+        if (s.alertState === "patrol") playSFX("alert");
+        s.alertState = "investigate";
+        s.alertTimer = 3.2;
+      }
     }
   }
 }
@@ -506,12 +529,15 @@ function update(dt) {
 
   // Update sentries patrol & sound investigation
   for (const s of sentries) {
+    // Decay suspicion when not actively alerted
     if (s.alertTimer > 0) {
       s.alertTimer -= dt;
       if (s.alertTimer <= 0) {
         s.alertState = "patrol";
         s.investigateX = null;
       }
+    } else if (s.suspicion > 0) {
+      s.suspicion = Math.max(0, s.suspicion - 18 * dt);
     }
 
     if (s.alertState !== "patrol" && s.investigateX !== null) {
@@ -1141,12 +1167,18 @@ function drawSentries() {
     ctx.closePath();
     ctx.fill();
 
-    // Alert / Investigate icon (? or !)
+    // Alert / Investigate icon (? or !) & suspicion bar
     if (s.alertState !== "patrol") {
       ctx.fillStyle = s.alertState === "alert" ? "#ff4d4d" : "#f5c26b";
       ctx.font = "bold 15px system-ui, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(s.alertState === "alert" ? "!" : "?", x + 10, y - 16);
+      ctx.fillText(s.alertState === "alert" ? "!" : "?", x + 10, y - 18);
+    }
+    if (s.suspicion > 5) {
+      ctx.fillStyle = "rgba(22, 18, 16, 0.7)";
+      ctx.fillRect(x - 4, y - 13, 28, 4);
+      ctx.fillStyle = s.suspicion >= 75 ? "#ff4d4d" : "#f5c26b";
+      ctx.fillRect(x - 4, y - 13, 28 * (s.suspicion / 100), 4);
     }
 
     // Interaction prompt [E]
