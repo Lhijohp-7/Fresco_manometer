@@ -40,6 +40,53 @@ body {
   font-family: system-ui, -apple-system, sans-serif;
 }
 
+.pressure-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+.pressure-bar button {
+  background-color: #4a3b2c;
+  color: #f3ead8;
+  border: 1px solid #8a7356;
+  border-radius: 4px;
+  width: 24px;
+  height: 24px;
+  cursor: pointer;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.pressure-bar button:hover {
+  background-color: #634f3b;
+}
+
+.status-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.status-badge.optimal {
+  background-color: #2d5a3c;
+  color: #c8f0d4;
+}
+
+.status-badge.low {
+  background-color: #6b5324;
+  color: #fae0a8;
+}
+
+.status-badge.high {
+  background-color: #7a2828;
+  color: #ffd0d0;
+}
+
 #gameCanvas {
   display: block;
   max-width: 100%;

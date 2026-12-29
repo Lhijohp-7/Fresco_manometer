@@ -10,7 +10,13 @@
   <main class="game-wrapper">
     <header class="hud">
       <div class="hud-item">Renaissance Dome &amp; Plasterworks</div>
-      <div class="hud-item controls-hint">Move: WASD / Arrows | Interact: E | Hoist: Space | Pause: P</div>
+      <div class="pressure-bar">
+        <span>Mosaic Pressure: <strong id="pressureValue">120</strong> kPa</span>
+        <span id="pressureStatus" class="status-badge optimal">Optimal</span>
+        <button id="valveDown" type="button" title="Release Pressure (Q)">-</button>
+        <button id="valveUp" type="button" title="Pump Pressure (R)">+</button>
+      </div>
+      <div class="hud-item controls-hint">Move: WASD / Click | Interact: E | Valve: Q / R | Pause: P</div>
     </header>
     <canvas id="gameCanvas" width="960" height="600"></canvas>
   </main>

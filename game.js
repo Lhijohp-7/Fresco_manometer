@@ -1,5 +1,9 @@
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
+const pressureValueEl = document.getElementById("pressureValue");
+const pressureStatusEl = document.getElementById("pressureStatus");
+const valveDownBtn = document.getElementById("valveDown");
+const valveUpBtn = document.getElementById("valveUp");
 
 const W = canvas.width;
 const H = canvas.height;
@@ -14,6 +18,7 @@ const state = {
   pulleyDrop: 0.45, // 0 (top) to 1 (bottom)
   pulleyDir: 0,     // -1 up, 1 down, 0 idle
   activeDialogue: null, // { text, x, y, timer }
+  pressure: 120,    // kPa (optimal: 100 - 140)
 };
 
 // Animated technician character
@@ -89,6 +94,29 @@ const plasterPatches = [
   { x: 785, y: 445, w: 45, h: 28, tone: "#d8c7a8" },
 ];
 
+function adjustPressure(delta) {
+  state.pressure = Math.max(60, Math.min(180, state.pressure + delta));
+  updatePressureHUD();
+}
+
+function updatePressureHUD() {
+  const p = Math.round(state.pressure);
+  pressureValueEl.textContent = p;
+  if (p < 100) {
+    pressureStatusEl.textContent = "Low";
+    pressureStatusEl.className = "status-badge low";
+  } else if (p > 140) {
+    pressureStatusEl.textContent = "High";
+    pressureStatusEl.className = "status-badge high";
+  } else {
+    pressureStatusEl.textContent = "Optimal";
+    pressureStatusEl.className = "status-badge optimal";
+  }
+}
+
+valveDownBtn.addEventListener("click", () => adjustPressure(-10));
+valveUpBtn.addEventListener("click", () => adjustPressure(10));
+
 window.addEventListener("keydown", (e) => {
   const k = e.key.toLowerCase();
   if (k === "p") {
@@ -102,6 +130,8 @@ window.addEventListener("keydown", (e) => {
   if (k === "e") {
     interactWithNearestSentry();
   }
+  if (k === "q") adjustPressure(-8);
+  if (k === "r") adjustPressure(8);
   keys.add(k);
 });
 
@@ -127,15 +157,27 @@ function isPulleyAt(x, y) {
   return x >= 295 && x <= 335 && y >= 245 && y <= ropeEndY + 25;
 }
 
+function isManometerAt(x, y) {
+  return Math.hypot(x - 462, y - (GROUND_Y - 58)) <= 24;
+}
+
 canvas.addEventListener("mousemove", (e) => {
   const pos = getCanvasCoords(e);
-  const hoverInteractive = Boolean(getSentryAt(pos.x, pos.y) || isPulleyAt(pos.x, pos.y));
+  const hoverInteractive = Boolean(
+    getSentryAt(pos.x, pos.y) || isPulleyAt(pos.x, pos.y) || isManometerAt(pos.x, pos.y)
+  );
   canvas.style.cursor = hoverInteractive ? "pointer" : "default";
 });
 
 canvas.addEventListener("mousedown", (e) => {
   if (state.paused) return;
   const pos = getCanvasCoords(e);
+
+  // 0. Click on manometer gauge to cycle/balance pressure
+  if (isManometerAt(pos.x, pos.y)) {
+    adjustPressure(pos.x < 462 ? -10 : 10);
+    return;
+  }
 
   // 1. Click on pulley / bucket to hoist
   if (isPulleyAt(pos.x, pos.y)) {
@@ -295,6 +337,11 @@ function update(dt) {
       state.pulleyDir = 0;
     }
   }
+
+  // Gentle natural pressure drift
+  state.pressure += Math.sin(state.time * 0.45) * 2.2 * dt;
+  state.pressure = Math.max(60, Math.min(180, state.pressure));
+  updatePressureHUD();
 
   // Update dust motes
   for (const m of dustMotes) {
@@ -789,6 +836,108 @@ function drawDust() {
   }
 }
 
+function drawMosaicPressureSystem() {
+  const p = state.pressure;
+  const isLow = p < 100;
+  const isHigh = p > 140;
+
+  // --- Central Plaster Mosaic Panel (between pilasters) ---
+  const mx = 408;
+  const my = 352;
+  const mw = 148;
+  const mh = 96;
+
+  // Stone frame
+  ctx.fillStyle = "#cfc0a6";
+  ctx.fillRect(mx - 6, my - 6, mw + 12, mh + 12);
+  ctx.fillStyle = "#2b2520";
+  ctx.fillRect(mx, my, mw, mh);
+
+  // Mosaic tiles (6x4 grid)
+  const cols = 6;
+  const rows = 4;
+  const tw = mw / cols;
+  const th = mh / rows;
+  const palette = ["#c86d44", "#d4af37", "#3b6998", "#e8dcc4"];
+
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const idx = (r + c) % palette.length;
+      const sag = isLow ? Math.sin(c + r) * 1.8 : 0;
+      ctx.fillStyle = palette[idx];
+      ctx.globalAlpha = isLow ? 0.65 : 1;
+      ctx.fillRect(mx + c * tw + 2, my + r * th + 2 + sag, tw - 4, th - 4);
+    }
+  }
+  ctx.globalAlpha = 1;
+
+  // High-pressure hairline cracks
+  if (isHigh) {
+    ctx.strokeStyle = "rgba(30, 18, 12, 0.75)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(mx + 22, my + 10);
+    ctx.lineTo(mx + 48, my + 42);
+    ctx.lineTo(mx + 38, my + 78);
+    ctx.moveTo(mx + 105, my + 14);
+    ctx.lineTo(mx + 88, my + 55);
+    ctx.lineTo(mx + 120, my + 84);
+    ctx.stroke();
+  }
+
+  // --- Brass Pipe & Manometer Gauge ---
+  const gx = 462;
+  const gy = GROUND_Y - 58;
+
+  // Pipe connecting stone tank to mosaic & gauge
+  ctx.strokeStyle = "#8c6d3f";
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(440, GROUND_Y - 22);
+  ctx.lineTo(gx, GROUND_Y - 22);
+  ctx.lineTo(gx, gy);
+  ctx.stroke();
+
+  // Gauge housing
+  ctx.beginPath();
+  ctx.arc(gx, gy, 20, 0, Math.PI * 2);
+  ctx.fillStyle = "#d4af37";
+  ctx.fill();
+  ctx.strokeStyle = "#5c4620";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Gauge dial
+  ctx.beginPath();
+  ctx.arc(gx, gy, 15, 0, Math.PI * 2);
+  ctx.fillStyle = "#f5efe2";
+  ctx.fill();
+
+  // Optimal green arc (100-140 kPa)
+  ctx.beginPath();
+  ctx.arc(gx, gy, 12, -Math.PI * 0.65, -Math.PI * 0.35);
+  ctx.strokeStyle = "#2d8a4e";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Needle
+  const norm = (p - 60) / 120; // 0 to 1
+  const jitter = isHigh ? Math.sin(state.time * 28) * 0.08 : 0;
+  const angle = -Math.PI * 0.85 + norm * Math.PI * 0.7 + jitter;
+  ctx.strokeStyle = isHigh ? "#b82935" : "#231d18";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(gx, gy);
+  ctx.lineTo(gx + Math.cos(angle) * 12, gy + Math.sin(angle) * 12);
+  ctx.stroke();
+
+  // Center pin
+  ctx.beginPath();
+  ctx.arc(gx, gy, 2.5, 0, Math.PI * 2);
+  ctx.fillStyle = "#4a3b2c";
+  ctx.fill();
+}
+
 function render() {
   ctx.clearRect(0, 0, W, H);
 
@@ -797,6 +946,7 @@ function render() {
   drawPlasterWalls();
   drawScaffolds();
   drawTanks();
+  drawMosaicPressureSystem();
   drawGround();
   if (technician.moveTarget) {
     ctx.strokeStyle = "rgba(231, 204, 168, 0.75)";
