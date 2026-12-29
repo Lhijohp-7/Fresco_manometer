@@ -81,11 +81,28 @@ function playSFX(type) {
     }
     const noise = audioCtx.createBufferSource();
     noise.buffer = buffer;
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(1100, now);
+    filter.frequency.exponentialRampToValueAtTime(240, now + 0.5);
     const gain = audioCtx.createGain();
-    gain.gain.setValueAtTime(0.22, now);
+    gain.gain.setValueAtTime(0.24, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
-    noise.connect(gain).connect(audioCtx.destination);
+    noise.connect(filter).connect(gain).connect(audioCtx.destination);
     noise.start(now);
+  } else if (type === "victory") {
+    const notes = [392, 493.88, 587.33, 783.99]; // G major Renaissance chord
+    notes.forEach((freq, i) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, now + i * 0.06);
+      gain.gain.setValueAtTime(0.06, now + i * 0.06);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.45);
+      osc.connect(gain).connect(audioCtx.destination);
+      osc.start(now + i * 0.06);
+      osc.stop(now + i * 0.06 + 0.46);
+    });
   }
 }
 
@@ -108,6 +125,7 @@ const state = {
   steamParticles: [], // { x, y, vx, vy, life, maxLife, color }
   soundWaves: [],   // { x, y, r, maxR, alpha }
   stepTimer: 0,
+  fadeAlpha: 1,     // smooth fade-in transition on level start
   level: {
     number: 1,
     unlocked: Number(localStorage.getItem("fresco_unlocked_level")) || 1,
@@ -293,7 +311,7 @@ function adjustPressure(delta) {
         localStorage.setItem("fresco_unlocked_level", String(state.level.unlocked));
         updateLevelButtons();
       }
-      playSFX("alert");
+      playSFX("victory");
     }
   }
 
@@ -373,6 +391,7 @@ window.addEventListener("keydown", (e) => {
 });
 
 function resetLevel(levelNum = 1) {
+  state.fadeAlpha = 1;
   state.pressure = levelNum === 3 ? 158 : levelNum === 2 ? 148 : 120;
   state.blowoutTimer = 0;
   state.shakeTimer = 0;
@@ -516,6 +535,9 @@ window.addEventListener("keyup", (e) => {
 function update(dt) {
   if (state.paused) return;
   state.time += dt;
+  if (state.fadeAlpha > 0) {
+    state.fadeAlpha = Math.max(0, state.fadeAlpha - dt * 2.2);
+  }
 
   // Move technician (smooth acceleration + friction, or click-to-move)
   let ix = 0;
@@ -756,7 +778,7 @@ function update(dt) {
         localStorage.setItem("fresco_unlocked_level", String(state.level.unlocked));
         updateLevelButtons();
       }
-      playSFX("alert");
+      playSFX("victory");
     }
   }
 
@@ -797,6 +819,17 @@ function drawSky() {
   ctx.lineTo(310, GROUND_Y);
   ctx.closePath();
   ctx.fill();
+
+  // Soft drifting clouds
+  ctx.fillStyle = "rgba(255, 245, 230, 0.16)";
+  for (let i = 0; i < 3; i++) {
+    const cx = ((state.time * (6 + i * 2) + i * 310) % (W + 180)) - 90;
+    const cy = 65 + i * 38;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 55, 14, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx + 28, cy - 6, 36, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   // Distant Tuscan hills
   ctx.fillStyle = "#8a8b7a";
@@ -1618,6 +1651,11 @@ function render() {
   drawLevelHUD();
   if (state.level.showModal) {
     drawCompletionModal();
+  }
+
+  if (state.fadeAlpha > 0) {
+    ctx.fillStyle = `rgba(18, 14, 12, ${state.fadeAlpha})`;
+    ctx.fillRect(0, 0, W, H);
   }
 
   if (state.paused) {
