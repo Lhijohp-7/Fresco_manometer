@@ -103,6 +103,13 @@ const state = {
   steamParticles: [], // { x, y, vx, vy, life, maxLife, color }
   soundWaves: [],   // { x, y, r, maxR, alpha }
   stepTimer: 0,
+  level: {
+    name: "Level 1: The Dome's First Coat",
+    optimalHold: 0,      // seconds held in 100-140 kPa
+    hoistUsed: false,    // toggled pulley safely
+    blowoutOccurred: false,
+    completed: false,
+  },
   tanks: {
     stone: 0.72,    // 0..1
     barrel: 0.65,   // 0..1
@@ -228,6 +235,18 @@ function adjustPressure(delta) {
   }
   cureTimerEl.textContent = maxRemaining > 0 ? `Cure: ${Math.ceil(maxRemaining)}s` : "Cured!";
 
+  // Update Level 1 challenges
+  if (!state.level.completed) {
+    if (state.pressure >= 100 && state.pressure <= 140) {
+      state.level.optimalHold = Math.min(5, state.level.optimalHold + dt);
+    }
+    const allCured = maxRemaining === 0;
+    if (state.level.optimalHold >= 5 && state.level.hoistUsed && allCured) {
+      state.level.completed = true;
+      playSFX("alert");
+    }
+  }
+
   updatePressureHUD();
 }
 
@@ -267,6 +286,7 @@ window.addEventListener("keydown", (e) => {
   if (k === " ") {
     e.preventDefault();
     state.pulleyDir = state.pulleyDir === 0 ? (state.pulleyDrop > 0.5 ? -1 : 1) : -state.pulleyDir;
+    if (state.pressure >= 95) state.level.hoistUsed = true;
     playSFX("pulley");
   }
   if (k === "e") {
@@ -547,6 +567,7 @@ function update(dt) {
       state.blowoutTimer = 3.2;
       state.shakeTimer = 0.65;
       state.pressure = 88;
+      state.level.blowoutOccurred = true;
       emitSound(462, GROUND_Y - 58, 280, true);
       playSFX("blowout");
       for (let i = 0; i < 36; i++) {
@@ -598,6 +619,18 @@ function update(dt) {
     }
   }
   cureTimerEl.textContent = maxRemaining > 0 ? `Cure: ${Math.ceil(maxRemaining)}s` : "Cured!";
+
+  // Update Level 1 challenges
+  if (!state.level.completed) {
+    if (state.pressure >= 100 && state.pressure <= 140) {
+      state.level.optimalHold = Math.min(5, state.level.optimalHold + dt);
+    }
+    const allCured = maxRemaining === 0;
+    if (state.level.optimalHold >= 5 && state.level.hoistUsed && allCured) {
+      state.level.completed = true;
+      playSFX("alert");
+    }
+  }
 
   updatePressureHUD();
 
@@ -1314,6 +1347,44 @@ function drawMosaicPressureSystem() {
   ctx.globalAlpha = 1;
 }
 
+function drawLevelHUD() {
+  const x = 14;
+  const y = 14;
+  const w = 265;
+  const h = state.level.completed ? 94 : 84;
+
+  ctx.fillStyle = "rgba(22, 18, 16, 0.82)";
+  ctx.fillRect(x, y, w, h);
+  ctx.strokeStyle = state.level.completed ? "#4caf50" : "#8a7356";
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(x, y, w, h);
+
+  ctx.fillStyle = "#e7cca8";
+  ctx.font = "bold 12px Georgia, serif";
+  ctx.textAlign = "left";
+  ctx.fillText(state.level.name, x + 10, y + 18);
+
+  ctx.font = "11px system-ui, sans-serif";
+  const c1 = state.level.optimalHold >= 5;
+  const c2 = state.level.hoistUsed;
+  const c3 = plasterPatches.every((p) => p.moisture <= 0);
+
+  ctx.fillStyle = c1 ? "#8de0a6" : "#f3ead8";
+  ctx.fillText(`${c1 ? "[✓]" : "[ ]"} Hold Optimal Pressure (${Math.floor(state.level.optimalHold)}/5s)`, x + 10, y + 38);
+
+  ctx.fillStyle = c2 ? "#8de0a6" : "#f3ead8";
+  ctx.fillText(`${c2 ? "[✓]" : "[ ]"} Hoist Pulley Safely (Space)`, x + 10, y + 55);
+
+  ctx.fillStyle = c3 ? "#8de0a6" : "#f3ead8";
+  ctx.fillText(`${c3 ? "[✓]" : "[ ]"} Cure All Plaster Patches`, x + 10, y + 72);
+
+  if (state.level.completed) {
+    ctx.fillStyle = "#8de0a6";
+    ctx.font = "bold 11px system-ui, sans-serif";
+    ctx.fillText("Level Complete! Freeplay unlocked.", x + 10, y + 88);
+  }
+}
+
 function render() {
   ctx.clearRect(0, 0, W, H);
   ctx.save();
@@ -1358,6 +1429,8 @@ function render() {
   }
   drawDust();
   ctx.restore();
+
+  drawLevelHUD();
 
   if (state.paused) {
     ctx.fillStyle = "rgba(22, 18, 16, 0.65)";
