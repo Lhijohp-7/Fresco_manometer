@@ -20,12 +20,17 @@ const state = {
 const technician = {
   x: 210,
   y: GROUND_Y - 42,
+  vx: 0,
+  vy: 0,
   w: 20,
   h: 42,
-  speed: 175,
+  maxSpeed: 185,
+  accel: 1200,
+  friction: 10,
   facing: 1,
   isMoving: false,
   walkPhase: 0,
+  moveTarget: null, // { x, y, interactSentry?: sentry }
 };
 
 // Interactive sentries patrolling / guarding the site
@@ -100,17 +105,81 @@ window.addEventListener("keydown", (e) => {
   keys.add(k);
 });
 
+function getCanvasCoords(e) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: ((e.clientX - rect.left) / rect.width) * W,
+    y: ((e.clientY - rect.top) / rect.height) * H,
+  };
+}
+
+function getSentryAt(x, y) {
+  for (const s of sentries) {
+    if (x >= s.x - 10 && x <= s.x + 30 && y >= s.y - 16 && y <= s.y + 48) {
+      return s;
+    }
+  }
+  return null;
+}
+
+function isPulleyAt(x, y) {
+  const ropeEndY = 255 + 25 + state.pulleyDrop * 210;
+  return x >= 295 && x <= 335 && y >= 245 && y <= ropeEndY + 25;
+}
+
+canvas.addEventListener("mousemove", (e) => {
+  const pos = getCanvasCoords(e);
+  const hoverInteractive = Boolean(getSentryAt(pos.x, pos.y) || isPulleyAt(pos.x, pos.y));
+  canvas.style.cursor = hoverInteractive ? "pointer" : "default";
+});
+
+canvas.addEventListener("mousedown", (e) => {
+  if (state.paused) return;
+  const pos = getCanvasCoords(e);
+
+  // 1. Click on pulley / bucket to hoist
+  if (isPulleyAt(pos.x, pos.y)) {
+    state.pulleyDir = state.pulleyDir === 0 ? (state.pulleyDrop > 0.5 ? -1 : 1) : -state.pulleyDir;
+    return;
+  }
+
+  // 2. Click on sentry to interact (walk up if too far)
+  const clickedSentry = getSentryAt(pos.x, pos.y);
+  if (clickedSentry) {
+    const dist = Math.hypot(technician.x - clickedSentry.x, technician.y - clickedSentry.y);
+    if (dist < 75) {
+      interactWithSentry(clickedSentry);
+    } else {
+      technician.moveTarget = {
+        x: clickedSentry.x + (technician.x < clickedSentry.x ? -36 : 36),
+        y: clickedSentry.y,
+        interactSentry: clickedSentry,
+      };
+    }
+    return;
+  }
+
+  // 3. Click anywhere in walkable area to move there
+  technician.moveTarget = {
+    x: Math.max(40, Math.min(W - 60, pos.x - technician.w / 2)),
+    y: Math.max(250, Math.min(GROUND_Y - technician.h, pos.y - technician.h)),
+  };
+});
+
 function interactWithNearestSentry() {
   const nearest = getNearestSentry();
-  if (!nearest) return;
-  const line = nearest.lines[nearest.lineIndex];
-  nearest.lineIndex = (nearest.lineIndex + 1) % nearest.lines.length;
-  nearest.pauseTimer = 3.5;
+  if (nearest) interactWithSentry(nearest);
+}
+
+function interactWithSentry(sentry) {
+  const line = sentry.lines[sentry.lineIndex];
+  sentry.lineIndex = (sentry.lineIndex + 1) % sentry.lines.length;
+  sentry.pauseTimer = 3.5;
   state.activeDialogue = {
-    speaker: nearest.name,
+    speaker: sentry.name,
     text: line,
-    x: nearest.x,
-    y: nearest.y - 18,
+    x: sentry.x,
+    y: sentry.y - 18,
     timer: 3.5,
   };
 }
@@ -136,22 +205,56 @@ function update(dt) {
   if (state.paused) return;
   state.time += dt;
 
-  // Move technician
-  let dx = 0;
-  let dy = 0;
-  if (keys.has("arrowleft") || keys.has("a")) dx -= 1;
-  if (keys.has("arrowright") || keys.has("d")) dx += 1;
-  if (keys.has("arrowup") || keys.has("w")) dy -= 1;
-  if (keys.has("arrowdown") || keys.has("s")) dy += 1;
+  // Move technician (smooth acceleration + friction, or click-to-move)
+  let ix = 0;
+  let iy = 0;
+  if (keys.has("arrowleft") || keys.has("a")) ix -= 1;
+  if (keys.has("arrowright") || keys.has("d")) ix += 1;
+  if (keys.has("arrowup") || keys.has("w")) iy -= 1;
+  if (keys.has("arrowdown") || keys.has("s")) iy += 1;
 
-  technician.isMoving = dx !== 0 || dy !== 0;
-  if (dx !== 0) technician.facing = dx > 0 ? 1 : -1;
-  if (technician.isMoving) {
-    technician.walkPhase += dt * 11;
+  if (ix !== 0 || iy !== 0) {
+    technician.moveTarget = null;
+    const len = Math.hypot(ix, iy);
+    ix /= len;
+    iy /= len;
+    technician.vx += ix * technician.accel * dt;
+    technician.vy += iy * technician.accel * dt;
+  } else if (technician.moveTarget) {
+    const dx = technician.moveTarget.x - technician.x;
+    const dy = technician.moveTarget.y - technician.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 6) {
+      const targetSentry = technician.moveTarget.interactSentry;
+      technician.moveTarget = null;
+      if (targetSentry) interactWithSentry(targetSentry);
+    } else {
+      technician.vx += (dx / dist) * technician.accel * dt;
+      technician.vy += (dy / dist) * technician.accel * dt;
+    }
+  } else {
+    const damp = Math.exp(-technician.friction * dt);
+    technician.vx *= damp;
+    technician.vy *= damp;
   }
 
-  technician.x += dx * technician.speed * dt;
-  technician.y += dy * (technician.speed * 0.75) * dt;
+  // Clamp velocity
+  const speed = Math.hypot(technician.vx, technician.vy);
+  if (speed > technician.maxSpeed) {
+    technician.vx = (technician.vx / speed) * technician.maxSpeed;
+    technician.vy = (technician.vy / speed) * technician.maxSpeed;
+  }
+
+  technician.isMoving = speed > 12;
+  if (Math.abs(technician.vx) > 8) {
+    technician.facing = technician.vx > 0 ? 1 : -1;
+  }
+  if (technician.isMoving) {
+    technician.walkPhase += dt * (6 + (speed / technician.maxSpeed) * 6);
+  }
+
+  technician.x += technician.vx * dt;
+  technician.y += technician.vy * dt;
 
   technician.x = Math.max(40, Math.min(W - 60, technician.x));
   technician.y = Math.max(250, Math.min(GROUND_Y - technician.h, technician.y));
@@ -695,6 +798,21 @@ function render() {
   drawScaffolds();
   drawTanks();
   drawGround();
+  if (technician.moveTarget) {
+    ctx.strokeStyle = "rgba(231, 204, 168, 0.75)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.ellipse(
+      technician.moveTarget.x + technician.w / 2,
+      technician.moveTarget.y + technician.h,
+      10,
+      4,
+      0,
+      0,
+      Math.PI * 2
+    );
+    ctx.stroke();
+  }
   drawSentries();
   drawTechnician();
   drawDust();
