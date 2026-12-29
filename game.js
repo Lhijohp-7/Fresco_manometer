@@ -4,6 +4,7 @@ const pressureValueEl = document.getElementById("pressureValue");
 const pressureStatusEl = document.getElementById("pressureStatus");
 const valveDownBtn = document.getElementById("valveDown");
 const valveUpBtn = document.getElementById("valveUp");
+const cureTimerEl = document.getElementById("cureTimer");
 
 // --- Web Audio API Gameplay Sound Effects ---
 let audioCtx = null;
@@ -180,14 +181,14 @@ const dustMotes = Array.from({ length: 42 }, () => ({
   alpha: 0.15 + Math.random() * 0.35,
 }));
 
-// Deterministic plaster patches so they don't flicker
+// Deterministic plaster patches with moisture (1 = wet, 0 = cured)
 const plasterPatches = [
-  { x: 145, y: 375, w: 62, h: 38, tone: "#e8dcc4" },
-  { x: 255, y: 420, w: 48, h: 30, tone: "#dfd0b4" },
-  { x: 420, y: 365, w: 74, h: 42, tone: "#ede2cc" },
-  { x: 560, y: 430, w: 58, h: 34, tone: "#dfd0b4" },
-  { x: 710, y: 380, w: 64, h: 44, tone: "#e8dcc4" },
-  { x: 785, y: 445, w: 45, h: 28, tone: "#d8c7a8" },
+  { x: 145, y: 375, w: 62, h: 38, moisture: 1.0, rate: 0.032 },
+  { x: 255, y: 420, w: 48, h: 30, moisture: 0.85, rate: 0.036 },
+  { x: 420, y: 365, w: 74, h: 42, moisture: 0.95, rate: 0.028 },
+  { x: 560, y: 430, w: 58, h: 34, moisture: 0.9, rate: 0.034 },
+  { x: 710, y: 380, w: 64, h: 44, moisture: 1.0, rate: 0.03 },
+  { x: 785, y: 445, w: 45, h: 28, moisture: 0.8, rate: 0.038 },
 ];
 
 function emitSound(x, y, maxR, isLoud = false) {
@@ -214,6 +215,18 @@ function adjustPressure(delta) {
     sw.alpha = Math.max(0, (1 - sw.r / sw.maxR) * (sw.isLoud ? 0.8 : 0.45));
     if (sw.r >= sw.maxR) state.soundWaves.splice(i, 1);
   }
+
+  // Update lime plaster drying & countdown
+  const dryMult = state.pressure < 100 ? 0.45 : state.pressure > 140 ? 1.45 : 1.0;
+  let maxRemaining = 0;
+  for (const p of plasterPatches) {
+    if (p.moisture > 0) {
+      p.moisture = Math.max(0, p.moisture - p.rate * dryMult * dt);
+      const secLeft = p.moisture / (p.rate * dryMult);
+      if (secLeft > maxRemaining) maxRemaining = secLeft;
+    }
+  }
+  cureTimerEl.textContent = maxRemaining > 0 ? `Cure: ${Math.ceil(maxRemaining)}s` : "Cured!";
 
   updatePressureHUD();
 }
@@ -574,6 +587,18 @@ function update(dt) {
     if (sw.r >= sw.maxR) state.soundWaves.splice(i, 1);
   }
 
+  // Update lime plaster drying & countdown
+  const dryMult = state.pressure < 100 ? 0.45 : state.pressure > 140 ? 1.45 : 1.0;
+  let maxRemaining = 0;
+  for (const p of plasterPatches) {
+    if (p.moisture > 0) {
+      p.moisture = Math.max(0, p.moisture - p.rate * dryMult * dt);
+      const secLeft = p.moisture / (p.rate * dryMult);
+      if (secLeft > maxRemaining) maxRemaining = secLeft;
+    }
+  }
+  cureTimerEl.textContent = maxRemaining > 0 ? `Cure: ${Math.ceil(maxRemaining)}s` : "Cured!";
+
   updatePressureHUD();
 
   // Update dust motes
@@ -765,13 +790,23 @@ function drawPlasterWalls() {
   ctx.fillStyle = wallGrad;
   ctx.fillRect(wallX, wallTop, wallW, wallH);
 
-  // Fresh & aged plaster patches
+  // Fresh (wet) & cured lime plaster patches
   for (const p of plasterPatches) {
-    ctx.fillStyle = p.tone;
+    const m = p.moisture;
+    // Wet plaster is darker/cooler; cured plaster is warm matte cream
+    ctx.fillStyle = m > 0.05 ? `rgb(${Math.round(232 - m * 24)}, ${Math.round(220 - m * 20)}, ${Math.round(196 - m * 10)})` : "#ede2cc";
     ctx.fillRect(p.x, p.y, p.w, p.h);
     ctx.strokeStyle = "rgba(120, 98, 72, 0.25)";
     ctx.lineWidth = 1;
     ctx.strokeRect(p.x, p.y, p.w, p.h);
+
+    // Drying progress bar under wet patches
+    if (m > 0) {
+      ctx.fillStyle = "rgba(35, 28, 22, 0.45)";
+      ctx.fillRect(p.x + 4, p.y + p.h - 6, p.w - 8, 3);
+      ctx.fillStyle = "#87b5b0";
+      ctx.fillRect(p.x + 4, p.y + p.h - 6, (p.w - 8) * (1 - m), 3);
+    }
   }
 
   // Top stone cornice above plaster wall
