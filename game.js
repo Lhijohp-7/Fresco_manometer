@@ -22,6 +22,8 @@ const state = {
   blowoutTimer: 0,  // > 0 when a blowout just occurred
   shakeTimer: 0,    // screen shake duration
   steamParticles: [], // { x, y, vx, vy, life, maxLife, color }
+  soundWaves: [],   // { x, y, r, maxR, alpha }
+  stepTimer: 0,
   tanks: {
     stone: 0.72,    // 0..1
     barrel: 0.65,   // 0..1
@@ -56,6 +58,10 @@ const sentries = [
     speed: 38,
     dir: 1,
     pauseTimer: 0,
+    alertState: "patrol", // "patrol" | "investigate" | "alert"
+    investigateX: null,
+    alertTimer: 0,
+    hearingRadius: 165,
     name: "Sentry Lorenzo",
     lines: [
       "The lime plaster on the east wall is curing well.",
@@ -72,6 +78,10 @@ const sentries = [
     speed: 32,
     dir: -1,
     pauseTimer: 0,
+    alertState: "patrol",
+    investigateX: null,
+    alertTimer: 0,
+    hearingRadius: 165,
     name: "Sentry Matteo",
     lines: [
       "Scaffolds are sturdy, but watch your step on the upper planks.",
@@ -102,8 +112,31 @@ const plasterPatches = [
   { x: 785, y: 445, w: 45, h: 28, tone: "#d8c7a8" },
 ];
 
+function emitSound(x, y, maxR, isLoud = false) {
+  state.soundWaves.push({ x, y, r: 8, maxR, alpha: isLoud ? 0.85 : 0.45, isLoud });
+
+  for (const s of sentries) {
+    const dist = Math.hypot(s.x - x, s.y - y);
+    if (dist <= maxR + s.hearingRadius * 0.4) {
+      s.investigateX = Math.max(110, Math.min(W - 110, x));
+      s.alertState = isLoud ? "alert" : "investigate";
+      s.alertTimer = isLoud ? 4.5 : 3.0;
+      s.pauseTimer = 0;
+    }
+  }
+}
+
 function adjustPressure(delta) {
   state.pressure = Math.max(60, Math.min(180, state.pressure + delta));
+  emitSound(462, GROUND_Y - 58, 120, false);
+  // Update sound waves
+  for (let i = state.soundWaves.length - 1; i >= 0; i--) {
+    const sw = state.soundWaves[i];
+    sw.r += (sw.isLoud ? 240 : 140) * dt;
+    sw.alpha = Math.max(0, (1 - sw.r / sw.maxR) * (sw.isLoud ? 0.8 : 0.45));
+    if (sw.r >= sw.maxR) state.soundWaves.splice(i, 1);
+  }
+
   updatePressureHUD();
 }
 
@@ -310,6 +343,13 @@ function update(dt) {
   }
   if (technician.isMoving) {
     technician.walkPhase += dt * (6 + (speed / technician.maxSpeed) * 6);
+    state.stepTimer -= dt;
+    if (state.stepTimer <= 0) {
+      state.stepTimer = 0.42;
+      emitSound(technician.x + technician.w / 2, technician.y + technician.h, 75, false);
+    }
+  } else {
+    state.stepTimer = 0.1;
   }
 
   technician.x += technician.vx * dt;
@@ -318,8 +358,26 @@ function update(dt) {
   technician.x = Math.max(40, Math.min(W - 60, technician.x));
   technician.y = Math.max(250, Math.min(GROUND_Y - technician.h, technician.y));
 
-  // Update sentries patrol
+  // Update sentries patrol & sound investigation
   for (const s of sentries) {
+    if (s.alertTimer > 0) {
+      s.alertTimer -= dt;
+      if (s.alertTimer <= 0) {
+        s.alertState = "patrol";
+        s.investigateX = null;
+      }
+    }
+
+    if (s.alertState !== "patrol" && s.investigateX !== null) {
+      const dx = s.investigateX - s.x;
+      if (Math.abs(dx) > 6) {
+        s.dir = dx > 0 ? 1 : -1;
+        const moveSpd = s.alertState === "alert" ? s.speed * 2.1 : s.speed * 1.4;
+        s.x += s.dir * moveSpd * dt;
+      }
+      continue;
+    }
+
     if (s.pauseTimer > 0) {
       s.pauseTimer -= dt;
       continue;
@@ -396,6 +454,7 @@ function update(dt) {
       state.blowoutTimer = 3.2;
       state.shakeTimer = 0.65;
       state.pressure = 88;
+      emitSound(462, GROUND_Y - 58, 280, true);
       for (let i = 0; i < 36; i++) {
         const angle = -Math.PI * Math.random();
         const spd = 60 + Math.random() * 140;
@@ -424,6 +483,14 @@ function update(dt) {
     pt.vy += 90 * dt;
     pt.life -= dt;
     if (pt.life <= 0) state.steamParticles.splice(i, 1);
+  }
+
+  // Update sound waves
+  for (let i = state.soundWaves.length - 1; i >= 0; i--) {
+    const sw = state.soundWaves[i];
+    sw.r += (sw.isLoud ? 240 : 140) * dt;
+    sw.alpha = Math.max(0, (1 - sw.r / sw.maxR) * (sw.isLoud ? 0.8 : 0.45));
+    if (sw.r >= sw.maxR) state.soundWaves.splice(i, 1);
   }
 
   updatePressureHUD();
@@ -842,6 +909,14 @@ function drawSentries() {
     ctx.closePath();
     ctx.fill();
 
+    // Alert / Investigate icon (? or !)
+    if (s.alertState !== "patrol") {
+      ctx.fillStyle = s.alertState === "alert" ? "#ff4d4d" : "#f5c26b";
+      ctx.font = "bold 15px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(s.alertState === "alert" ? "!" : "?", x + 10, y - 16);
+    }
+
     // Interaction prompt [E]
     if (nearest === s && !state.activeDialogue) {
       ctx.fillStyle = "rgba(22, 18, 16, 0.85)";
@@ -1109,6 +1184,16 @@ function render() {
   }
   drawSentries();
   drawTechnician();
+  // Draw expanding sound waves
+  for (const sw of state.soundWaves) {
+    ctx.strokeStyle = sw.isLoud
+      ? `rgba(255, 110, 90, ${sw.alpha})`
+      : `rgba(231, 204, 168, ${sw.alpha})`;
+    ctx.lineWidth = sw.isLoud ? 2.5 : 1.5;
+    ctx.beginPath();
+    ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+    ctx.stroke();
+  }
   drawDust();
   ctx.restore();
 
