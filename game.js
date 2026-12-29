@@ -5,6 +5,84 @@ const pressureStatusEl = document.getElementById("pressureStatus");
 const valveDownBtn = document.getElementById("valveDown");
 const valveUpBtn = document.getElementById("valveUp");
 
+// --- Web Audio API Gameplay Sound Effects ---
+let audioCtx = null;
+function ensureAudio() {
+  if (!audioCtx) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (Ctx) audioCtx = new Ctx();
+  }
+  if (audioCtx && audioCtx.state === "suspended") {
+    audioCtx.resume();
+  }
+}
+
+function playSFX(type) {
+  ensureAudio();
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime;
+
+  if (type === "step") {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(110 + Math.random() * 25, now);
+    osc.frequency.exponentialRampToValueAtTime(45, now + 0.06);
+    gain.gain.setValueAtTime(0.04, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.065);
+  } else if (type === "valve") {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.exponentialRampToValueAtTime(260, now + 0.08);
+    gain.gain.setValueAtTime(0.07, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.095);
+  } else if (type === "pulley") {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(160, now);
+    osc.frequency.linearRampToValueAtTime(210, now + 0.14);
+    gain.gain.setValueAtTime(0.035, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.17);
+  } else if (type === "alert") {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(440, now);
+    osc.frequency.setValueAtTime(587, now + 0.08);
+    gain.gain.setValueAtTime(0.06, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.23);
+  } else if (type === "blowout") {
+    const bufferSize = audioCtx.sampleRate * 0.55;
+    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.18));
+    }
+    const noise = audioCtx.createBufferSource();
+    noise.buffer = buffer;
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(0.22, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+    noise.connect(gain).connect(audioCtx.destination);
+    noise.start(now);
+  }
+}
+
 const W = canvas.width;
 const H = canvas.height;
 const GROUND_Y = 520;
@@ -176,6 +254,7 @@ window.addEventListener("keydown", (e) => {
   if (k === " ") {
     e.preventDefault();
     state.pulleyDir = state.pulleyDir === 0 ? (state.pulleyDrop > 0.5 ? -1 : 1) : -state.pulleyDir;
+    playSFX("pulley");
   }
   if (k === "e") {
     interactWithNearestSentry();
@@ -347,6 +426,7 @@ function update(dt) {
     if (state.stepTimer <= 0) {
       state.stepTimer = 0.42;
       emitSound(technician.x + technician.w / 2, technician.y + technician.h, 75, false);
+      playSFX("step");
     }
   } else {
     state.stepTimer = 0.1;
@@ -455,6 +535,7 @@ function update(dt) {
       state.shakeTimer = 0.65;
       state.pressure = 88;
       emitSound(462, GROUND_Y - 58, 280, true);
+      playSFX("blowout");
       for (let i = 0; i < 36; i++) {
         const angle = -Math.PI * Math.random();
         const spd = 60 + Math.random() * 140;
@@ -520,6 +601,52 @@ function drawSky() {
   sun.addColorStop(1, "rgba(255, 220, 160, 0)");
   ctx.fillStyle = sun;
   ctx.fillRect(0, 0, W, GROUND_Y);
+
+  // Subtle diagonal sunbeams
+  ctx.fillStyle = "rgba(255, 235, 190, 0.06)";
+  ctx.beginPath();
+  ctx.moveTo(120, 0);
+  ctx.lineTo(250, 0);
+  ctx.lineTo(520, GROUND_Y);
+  ctx.lineTo(310, GROUND_Y);
+  ctx.closePath();
+  ctx.fill();
+
+  // Distant Tuscan hills
+  ctx.fillStyle = "#8a8b7a";
+  ctx.beginPath();
+  ctx.moveTo(0, GROUND_Y);
+  ctx.quadraticCurveTo(180, 390, 390, 445);
+  ctx.quadraticCurveTo(640, 385, W, 435);
+  ctx.lineTo(W, GROUND_Y);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#6c7361";
+  ctx.beginPath();
+  ctx.moveTo(0, GROUND_Y);
+  ctx.quadraticCurveTo(220, 430, 480, 465);
+  ctx.quadraticCurveTo(750, 420, W, 460);
+  ctx.lineTo(W, GROUND_Y);
+  ctx.closePath();
+  ctx.fill();
+
+  // Distant Renaissance campanile (bell tower) & cypress silhouettes
+  ctx.fillStyle = "#5a5c4e";
+  ctx.fillRect(58, 355, 22, 165);
+  ctx.beginPath();
+  ctx.moveTo(55, 355);
+  ctx.lineTo(69, 330);
+  ctx.lineTo(83, 355);
+  ctx.closePath();
+  ctx.fill();
+
+  const cypressXs = [32, 880, 912];
+  for (const cx of cypressXs) {
+    ctx.beginPath();
+    ctx.ellipse(cx, 445, 9, 45, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
 }
 
 function drawRenaissanceDome() {
