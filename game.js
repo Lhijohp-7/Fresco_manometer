@@ -13,17 +13,56 @@ const state = {
   lastTime: 0,
   pulleyDrop: 0.45, // 0 (top) to 1 (bottom)
   pulleyDir: 0,     // -1 up, 1 down, 0 idle
+  activeDialogue: null, // { text, x, y, timer }
 };
 
-// Artisan / mason character
-const artisan = {
+// Animated technician character
+const technician = {
   x: 210,
-  y: GROUND_Y - 38,
-  w: 18,
-  h: 38,
-  speed: 170,
+  y: GROUND_Y - 42,
+  w: 20,
+  h: 42,
+  speed: 175,
   facing: 1,
+  isMoving: false,
+  walkPhase: 0,
 };
+
+// Interactive sentries patrolling / guarding the site
+const sentries = [
+  {
+    x: 470,
+    y: GROUND_Y - 44,
+    minX: 430,
+    maxX: 540,
+    speed: 38,
+    dir: 1,
+    pauseTimer: 0,
+    name: "Sentry Lorenzo",
+    lines: [
+      "The lime plaster on the east wall is curing well.",
+      "Keep the water tanks topped up—the masons need fresh mortar.",
+      "Check the manometer pressure before hoisting the next bucket.",
+    ],
+    lineIndex: 0,
+  },
+  {
+    x: 740,
+    y: GROUND_Y - 44,
+    minX: 660,
+    maxX: 820,
+    speed: 32,
+    dir: -1,
+    pauseTimer: 0,
+    name: "Sentry Matteo",
+    lines: [
+      "Scaffolds are sturdy, but watch your step on the upper planks.",
+      "Master Brunelleschi's ribs hold the dome true!",
+      "No unauthorized visitors near the frescoes.",
+    ],
+    lineIndex: 0,
+  },
+];
 
 // Floating sunlit dust motes
 const dustMotes = Array.from({ length: 42 }, () => ({
@@ -55,8 +94,39 @@ window.addEventListener("keydown", (e) => {
     e.preventDefault();
     state.pulleyDir = state.pulleyDir === 0 ? (state.pulleyDrop > 0.5 ? -1 : 1) : -state.pulleyDir;
   }
+  if (k === "e") {
+    interactWithNearestSentry();
+  }
   keys.add(k);
 });
+
+function interactWithNearestSentry() {
+  const nearest = getNearestSentry();
+  if (!nearest) return;
+  const line = nearest.lines[nearest.lineIndex];
+  nearest.lineIndex = (nearest.lineIndex + 1) % nearest.lines.length;
+  nearest.pauseTimer = 3.5;
+  state.activeDialogue = {
+    speaker: nearest.name,
+    text: line,
+    x: nearest.x,
+    y: nearest.y - 18,
+    timer: 3.5,
+  };
+}
+
+function getNearestSentry() {
+  let best = null;
+  let bestDist = 75;
+  for (const s of sentries) {
+    const dist = Math.hypot(technician.x - s.x, technician.y - s.y);
+    if (dist < bestDist) {
+      bestDist = dist;
+      best = s;
+    }
+  }
+  return best;
+}
 
 window.addEventListener("keyup", (e) => {
   keys.delete(e.key.toLowerCase());
@@ -66,7 +136,7 @@ function update(dt) {
   if (state.paused) return;
   state.time += dt;
 
-  // Move artisan
+  // Move technician
   let dx = 0;
   let dy = 0;
   if (keys.has("arrowleft") || keys.has("a")) dx -= 1;
@@ -74,13 +144,42 @@ function update(dt) {
   if (keys.has("arrowup") || keys.has("w")) dy -= 1;
   if (keys.has("arrowdown") || keys.has("s")) dy += 1;
 
-  if (dx !== 0) artisan.facing = dx > 0 ? 1 : -1;
+  technician.isMoving = dx !== 0 || dy !== 0;
+  if (dx !== 0) technician.facing = dx > 0 ? 1 : -1;
+  if (technician.isMoving) {
+    technician.walkPhase += dt * 11;
+  }
 
-  artisan.x += dx * artisan.speed * dt;
-  artisan.y += dy * (artisan.speed * 0.75) * dt;
+  technician.x += dx * technician.speed * dt;
+  technician.y += dy * (technician.speed * 0.75) * dt;
 
-  artisan.x = Math.max(40, Math.min(W - 60, artisan.x));
-  artisan.y = Math.max(250, Math.min(GROUND_Y - artisan.h, artisan.y));
+  technician.x = Math.max(40, Math.min(W - 60, technician.x));
+  technician.y = Math.max(250, Math.min(GROUND_Y - technician.h, technician.y));
+
+  // Update sentries patrol
+  for (const s of sentries) {
+    if (s.pauseTimer > 0) {
+      s.pauseTimer -= dt;
+      continue;
+    }
+    s.x += s.dir * s.speed * dt;
+    if (s.x <= s.minX) {
+      s.x = s.minX;
+      s.dir = 1;
+      s.pauseTimer = 1.2;
+    } else if (s.x >= s.maxX) {
+      s.x = s.maxX;
+      s.dir = -1;
+      s.pauseTimer = 1.2;
+    }
+  }
+
+  if (state.activeDialogue) {
+    state.activeDialogue.timer -= dt;
+    if (state.activeDialogue.timer <= 0) {
+      state.activeDialogue = null;
+    }
+  }
 
   // Update pulley hoist
   if (state.pulleyDir !== 0) {
@@ -421,41 +520,161 @@ function drawGround() {
   ctx.stroke();
 }
 
-function drawArtisan() {
-  const { x, y, w, h, facing } = artisan;
+function drawSentries() {
+  const nearest = getNearestSentry();
+
+  for (const s of sentries) {
+    const stride = s.pauseTimer > 0 ? 0 : Math.sin(state.time * 6) * 3;
+    const x = s.x;
+    const y = s.y;
+
+    // Shadow
+    ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
+    ctx.beginPath();
+    ctx.ellipse(x + 10, y + 44, 11, 3.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Cape
+    ctx.fillStyle = "#6e1e26";
+    ctx.fillRect(x + (s.dir > 0 ? 1 : 5), y + 13, 14, 20);
+
+    // Armored breastplate
+    ctx.fillStyle = "#8a929a";
+    ctx.fillRect(x + 4, y + 12, 12, 16);
+
+    // Animated legs
+    ctx.fillStyle = "#2f2722";
+    ctx.fillRect(x + 5 + stride, y + 28, 4, 14);
+    ctx.fillRect(x + 11 - stride, y + 28, 4, 14);
+
+    // Head & plumed helmet
+    ctx.fillStyle = "#e2b89b";
+    ctx.beginPath();
+    ctx.arc(x + 10, y + 7, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#9aa2aa";
+    ctx.beginPath();
+    ctx.arc(x + 10, y + 5, 6.5, Math.PI, 0);
+    ctx.fill();
+
+    // Red plume
+    ctx.fillStyle = "#b82935";
+    ctx.fillRect(x + 7, y - 4, 6, 4);
+
+    // Halberd
+    const halberdX = x + (s.dir > 0 ? 18 : 2);
+    ctx.strokeStyle = "#593921";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(halberdX, y + 42);
+    ctx.lineTo(halberdX, y - 10);
+    ctx.stroke();
+
+    ctx.fillStyle = "#bcc4cc";
+    ctx.beginPath();
+    ctx.moveTo(halberdX, y - 16);
+    ctx.lineTo(halberdX + s.dir * 6, y - 8);
+    ctx.lineTo(halberdX, y - 4);
+    ctx.closePath();
+    ctx.fill();
+
+    // Interaction prompt [E]
+    if (nearest === s && !state.activeDialogue) {
+      ctx.fillStyle = "rgba(22, 18, 16, 0.85)";
+      ctx.fillRect(x - 2, y - 30, 24, 18);
+      ctx.strokeStyle = "#e7cca8";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x - 2, y - 30, 24, 18);
+      ctx.fillStyle = "#f3ead8";
+      ctx.font = "bold 11px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("E", x + 10, y - 21);
+    }
+  }
+
+  // Active dialogue bubble
+  if (state.activeDialogue) {
+    const d = state.activeDialogue;
+    ctx.font = "12px system-ui, sans-serif";
+    const textW = Math.max(160, ctx.measureText(d.text).width + 24);
+    const boxX = Math.max(16, Math.min(W - textW - 16, d.x - textW / 2 + 10));
+    const boxY = d.y - 44;
+
+    ctx.fillStyle = "rgba(26, 21, 17, 0.92)";
+    ctx.fillRect(boxX, boxY, textW, 42);
+    ctx.strokeStyle = "#c2b59b";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(boxX, boxY, textW, 42);
+
+    ctx.fillStyle = "#e7cca8";
+    ctx.font = "bold 11px Georgia, serif";
+    ctx.textAlign = "left";
+    ctx.fillText(d.speaker, boxX + 10, boxY + 14);
+
+    ctx.fillStyle = "#f3ead8";
+    ctx.font = "12px system-ui, sans-serif";
+    ctx.fillText(d.text, boxX + 10, boxY + 30);
+  }
+}
+
+function drawTechnician() {
+  const { x, y, w, h, facing, isMoving, walkPhase } = technician;
+  const bob = isMoving ? Math.abs(Math.sin(walkPhase)) * -2.5 : Math.sin(state.time * 2.5) * 1;
+  const legSwing = isMoving ? Math.sin(walkPhase) * 4 : 0;
+  const armSwing = isMoving ? Math.cos(walkPhase) * 3.5 : 0;
 
   // Shadow
-  ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
+  ctx.fillStyle = "rgba(0, 0, 0, 0.3)";
   ctx.beginPath();
-  ctx.ellipse(x + w / 2, y + h, 10, 3.5, 0, 0, Math.PI * 2);
+  ctx.ellipse(x + w / 2, y + h, 11, 3.5, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Tunic
-  ctx.fillStyle = "#8c3b2b";
-  ctx.fillRect(x + 2, y + 12, w - 4, 18);
-
-  // Plaster apron
-  ctx.fillStyle = "#e8dfd1";
-  ctx.fillRect(x + 4, y + 16, w - 8, 14);
+  const ty = y + bob;
 
   // Legs
-  ctx.fillStyle = "#3a2e25";
-  ctx.fillRect(x + 4, y + 30, 4, 8);
-  ctx.fillRect(x + w - 8, y + 30, 4, 8);
+  ctx.fillStyle = "#332820";
+  ctx.fillRect(x + 4 + legSwing, ty + 30, 4.5, 11);
+  ctx.fillRect(x + w - 8.5 - legSwing, ty + 30, 4.5, 11);
+
+  // Technician coat & leather apron
+  ctx.fillStyle = "#2f5d62";
+  ctx.fillRect(x + 2, ty + 13, w - 4, 18);
+  ctx.fillStyle = "#c29b61";
+  ctx.fillRect(x + 4, ty + 17, w - 8, 13);
+
+  // Tool satchel
+  ctx.fillStyle = "#6e472b";
+  ctx.fillRect(x + (facing > 0 ? 1 : w - 7), ty + 19, 6, 8);
+
+  // Animated arm holding brass manometer gauge
+  const armX = x + (facing > 0 ? w - 4 : 0) + armSwing * 0.4;
+  ctx.fillStyle = "#2f5d62";
+  ctx.fillRect(armX, ty + 15, 4, 11);
+
+  // Brass manometer gauge
+  ctx.beginPath();
+  ctx.arc(armX + 2 + facing * 3, ty + 25, 4, 0, Math.PI * 2);
+  ctx.fillStyle = "#d4af37";
+  ctx.fill();
+  ctx.strokeStyle = "#4a3b2c";
+  ctx.lineWidth = 1;
+  ctx.stroke();
 
   // Head
   ctx.fillStyle = "#e2b89b";
   ctx.beginPath();
-  ctx.arc(x + w / 2, y + 7, 6, 0, Math.PI * 2);
+  ctx.arc(x + w / 2, ty + 7, 6, 0, Math.PI * 2);
   ctx.fill();
 
-  // Renaissance cap
-  ctx.fillStyle = "#59281e";
-  ctx.fillRect(x + 2, y, w - 4, 4);
+  // Technician beret / cap
+  ctx.fillStyle = "#233d4d";
+  ctx.fillRect(x + 2, ty, w - 4, 4.5);
 
   // Eye
   ctx.fillStyle = "#2b211b";
-  ctx.fillRect(x + w / 2 + facing * 2, y + 6, 2, 2);
+  ctx.fillRect(x + w / 2 + facing * 2, ty + 6, 2, 2);
 }
 
 function drawDust() {
@@ -476,7 +695,8 @@ function render() {
   drawScaffolds();
   drawTanks();
   drawGround();
-  drawArtisan();
+  drawSentries();
+  drawTechnician();
   drawDust();
 
   if (state.paused) {
