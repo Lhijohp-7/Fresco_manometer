@@ -109,6 +109,7 @@ const state = {
     hoistUsed: false,    // toggled pulley safely
     blowoutOccurred: false,
     completed: false,
+    showModal: false,
   },
   tanks: {
     stone: 0.72,    // 0..1
@@ -243,6 +244,7 @@ function adjustPressure(delta) {
     const allCured = maxRemaining === 0;
     if (state.level.optimalHold >= 5 && state.level.hoistUsed && allCured) {
       state.level.completed = true;
+      state.level.showModal = true;
       playSFX("alert");
     }
   }
@@ -294,8 +296,25 @@ window.addEventListener("keydown", (e) => {
   }
   if (k === "q") adjustPressure(-8);
   if (k === "r") adjustPressure(8);
+  if (k === "enter" && state.level.showModal) resetLevel();
+  if (k === "c" && state.level.showModal) state.level.showModal = false;
   keys.add(k);
 });
+
+function resetLevel() {
+  state.pressure = 120;
+  state.blowoutTimer = 0;
+  state.shakeTimer = 0;
+  state.level.optimalHold = 0;
+  state.level.hoistUsed = false;
+  state.level.blowoutOccurred = false;
+  state.level.completed = false;
+  state.level.showModal = false;
+  for (const p of plasterPatches) {
+    p.moisture = 1.0;
+  }
+  updatePressureHUD();
+}
 
 function getCanvasCoords(e) {
   const rect = canvas.getBoundingClientRect();
@@ -628,6 +647,7 @@ function update(dt) {
     const allCured = maxRemaining === 0;
     if (state.level.optimalHold >= 5 && state.level.hoistUsed && allCured) {
       state.level.completed = true;
+      state.level.showModal = true;
       playSFX("alert");
     }
   }
@@ -1385,6 +1405,39 @@ function drawLevelHUD() {
   }
 }
 
+function drawCompletionModal() {
+  const mw = 380;
+  const mh = 210;
+  const mx = (W - mw) / 2;
+  const my = (H - mh) / 2 - 20;
+
+  ctx.fillStyle = "rgba(18, 14, 12, 0.92)";
+  ctx.fillRect(mx, my, mw, mh);
+  ctx.strokeStyle = "#d4af37";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(mx, my, mw, mh);
+
+  ctx.fillStyle = "#d4af37";
+  ctx.font = "bold 22px Georgia, serif";
+  ctx.textAlign = "center";
+  ctx.fillText("LEVEL 1 COMPLETE", W / 2, my + 36);
+
+  const rating = state.level.blowoutOccurred ? "Apprentice Mason" : "Master Artisan (No Blowouts!)";
+  ctx.fillStyle = state.level.blowoutOccurred ? "#e7cca8" : "#8de0a6";
+  ctx.font = "bold 13px system-ui, sans-serif";
+  ctx.fillText(`Rank: ${rating}`, W / 2, my + 64);
+
+  ctx.fillStyle = "#f3ead8";
+  ctx.font = "12px system-ui, sans-serif";
+  ctx.fillText("✓ Optimal Pressure Stabilized (5s)", W / 2, my + 96);
+  ctx.fillText("✓ Pulley Hoist Operated Safely", W / 2, my + 116);
+  ctx.fillText("✓ All Lime Plaster Patches Cured", W / 2, my + 136);
+
+  ctx.fillStyle = "#c2b59b";
+  ctx.font = "12px system-ui, sans-serif";
+  ctx.fillText("Press [Enter] to Replay  |  Press [C] for Freeplay", W / 2, my + 178);
+}
+
 function render() {
   ctx.clearRect(0, 0, W, H);
   ctx.save();
@@ -1431,6 +1484,9 @@ function render() {
   ctx.restore();
 
   drawLevelHUD();
+  if (state.level.showModal) {
+    drawCompletionModal();
+  }
 
   if (state.paused) {
     ctx.fillStyle = "rgba(22, 18, 16, 0.65)";
