@@ -19,6 +19,11 @@ const state = {
   pulleyDir: 0,     // -1 up, 1 down, 0 idle
   activeDialogue: null, // { text, x, y, timer }
   pressure: 120,    // kPa (optimal: 100 - 140)
+  tanks: {
+    stone: 0.72,    // 0..1
+    barrel: 0.65,   // 0..1
+    scaffold: 0.48, // 0..1
+  },
 };
 
 // Animated technician character
@@ -338,7 +343,20 @@ function update(dt) {
     }
   }
 
-  // Gentle natural pressure drift
+  // Linked tank & pressure mechanics
+  const targetHead = (state.pressure - 60) / 120; // 0..1
+  const flowRate = 0.45 * dt;
+
+  // Stone tank <-> Wooden barrel equalization
+  const diffSB = state.tanks.stone - state.tanks.barrel;
+  state.tanks.stone -= diffSB * flowRate;
+  state.tanks.barrel += diffSB * flowRate;
+
+  // Wooden barrel <-> Scaffold tub (driven by pressure head)
+  const scaffoldTarget = Math.max(0.1, Math.min(0.95, targetHead * 0.85 + state.tanks.barrel * 0.15));
+  state.tanks.scaffold += (scaffoldTarget - state.tanks.scaffold) * flowRate * 1.4;
+
+  // Gentle natural pressure drift coupled to tank head
   state.pressure += Math.sin(state.time * 0.45) * 2.2 * dt;
   state.pressure = Math.max(60, Math.min(180, state.pressure));
   updatePressureHUD();
@@ -614,32 +632,59 @@ function drawScaffolds() {
 }
 
 function drawTanks() {
+  // --- Connecting Pipe Network ---
+  const pipeColor = "#7a5e36";
+  ctx.strokeStyle = pipeColor;
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  // Stone tank -> Wooden barrel
+  ctx.moveTo(440, GROUND_Y - 14);
+  ctx.lineTo(555, GROUND_Y - 14);
+  // Wooden barrel -> Scaffold tub riser
+  ctx.moveTo(609, GROUND_Y - 18);
+  ctx.lineTo(754, GROUND_Y - 18);
+  ctx.lineTo(754, 445);
+  ctx.stroke();
+
+  // Animated flow pulses along the pipes
+  const flowSpeed = 25 + ((state.pressure - 60) / 120) * 65;
+  const pulseOffset = (state.time * flowSpeed) % 36;
+  ctx.fillStyle = "rgba(155, 220, 215, 0.75)";
+  for (let px = 448 + pulseOffset; px < 750; px += 36) {
+    if (px < 550 || px > 612) {
+      ctx.beginPath();
+      ctx.arc(px, px < 550 ? GROUND_Y - 14 : GROUND_Y - 18, 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
   // 1. Large stone & lime-slaking tank on the ground left
-  drawStoneTank(345, GROUND_Y - 46, 95, 46, "#87b5b0");
+  drawStoneTank(345, GROUND_Y - 46, 95, 46, "#87b5b0", state.tanks.stone);
 
   // 2. Wooden water/plaster barrel tank on the ground right
-  drawWoodenTank(555, GROUND_Y - 52, 54, 52, "#7aa8a3");
+  drawWoodenTank(555, GROUND_Y - 52, 54, 52, "#7aa8a3", state.tanks.barrel);
 
   // 3. Smaller plaster mixing tub on the right scaffold first tier
-  drawWoodenTank(735, 445 - 24, 38, 24, "#ece3d3");
+  drawWoodenTank(735, 445 - 24, 38, 24, "#ece3d3", state.tanks.scaffold);
 }
 
-function drawStoneTank(x, y, w, h, liquidColor) {
+function drawStoneTank(x, y, w, h, liquidColor, level) {
   // Stone basin
   ctx.fillStyle = "#8c8376";
   ctx.fillRect(x, y, w, h);
   ctx.fillStyle = "#a89e8f";
   ctx.fillRect(x - 4, y, w + 8, 7);
 
-  // Shimmering lime-water surface
+  // Shimmering lime-water surface scaled by level
   const shimmer = Math.sin(state.time * 3) * 1.5;
+  const fillY = y + 7 + (1 - level) * 12;
   ctx.fillStyle = liquidColor;
-  ctx.fillRect(x + 6, y + 7, w - 12, 8);
+  ctx.fillRect(x + 6, fillY, w - 12, Math.max(4, y + h - fillY - 6));
   ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
-  ctx.fillRect(x + 14 + shimmer, y + 9, 28, 2);
+  ctx.fillRect(x + 14 + shimmer, fillY + 2, 28, 2);
 }
 
-function drawWoodenTank(x, y, w, h, liquidColor) {
+function drawWoodenTank(x, y, w, h, liquidColor, level) {
   // Wooden staves
   ctx.fillStyle = "#7a4e2d";
   ctx.fillRect(x, y, w, h);
@@ -649,9 +694,10 @@ function drawWoodenTank(x, y, w, h, liquidColor) {
   ctx.fillRect(x - 1, y + 6, w + 2, 4);
   ctx.fillRect(x - 1, y + h - 10, w + 2, 4);
 
-  // Liquid/plaster top rim
+  // Liquid/plaster level indicator near rim
+  const rimY = y + 2 + (1 - level) * 6;
   ctx.fillStyle = liquidColor;
-  ctx.fillRect(x + 4, y + 2, w - 8, 5);
+  ctx.fillRect(x + 4, rimY, w - 8, 5);
 }
 
 function drawGround() {
