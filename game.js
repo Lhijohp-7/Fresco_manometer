@@ -19,6 +19,9 @@ const state = {
   pulleyDir: 0,     // -1 up, 1 down, 0 idle
   activeDialogue: null, // { text, x, y, timer }
   pressure: 120,    // kPa (optimal: 100 - 140)
+  blowoutTimer: 0,  // > 0 when a blowout just occurred
+  shakeTimer: 0,    // screen shake duration
+  steamParticles: [], // { x, y, vx, vy, life, maxLife, color }
   tanks: {
     stone: 0.72,    // 0..1
     barrel: 0.65,   // 0..1
@@ -105,11 +108,20 @@ function adjustPressure(delta) {
 }
 
 function updatePressureHUD() {
+  if (state.blowoutTimer > 0) {
+    pressureValueEl.textContent = Math.round(state.pressure);
+    pressureStatusEl.textContent = "BLOWOUT!";
+    pressureStatusEl.className = "status-badge blowout";
+    return;
+  }
   const p = Math.round(state.pressure);
   pressureValueEl.textContent = p;
   if (p < 100) {
     pressureStatusEl.textContent = "Low";
     pressureStatusEl.className = "status-badge low";
+  } else if (p >= 165) {
+    pressureStatusEl.textContent = "CRITICAL";
+    pressureStatusEl.className = "status-badge high";
   } else if (p > 140) {
     pressureStatusEl.textContent = "High";
     pressureStatusEl.className = "status-badge high";
@@ -356,9 +368,64 @@ function update(dt) {
   const scaffoldTarget = Math.max(0.1, Math.min(0.95, targetHead * 0.85 + state.tanks.barrel * 0.15));
   state.tanks.scaffold += (scaffoldTarget - state.tanks.scaffold) * flowRate * 1.4;
 
-  // Gentle natural pressure drift coupled to tank head
-  state.pressure += Math.sin(state.time * 0.45) * 2.2 * dt;
-  state.pressure = Math.max(60, Math.min(180, state.pressure));
+  // Realistic hydraulic pressure changes (surges + pulley load)
+  const surge = (Math.sin(state.time * 0.45) + Math.sin(state.time * 1.15) * 0.6) * 2.8;
+  const pulleyLoad = state.pulleyDir * -3.5; // hoisting draws pressure, lowering adds
+  if (state.blowoutTimer > 0) {
+    state.blowoutTimer -= dt;
+    state.pressure += (92 - state.pressure) * 1.5 * dt;
+  } else {
+    state.pressure += (surge + pulleyLoad) * dt;
+    state.pressure = Math.max(60, Math.min(180, state.pressure));
+
+    // Critical steam hiss particles (>= 160 kPa)
+    if (state.pressure >= 160 && Math.random() < 0.45) {
+      state.steamParticles.push({
+        x: 462 + (Math.random() - 0.5) * 12,
+        y: GROUND_Y - 76,
+        vx: (Math.random() - 0.5) * 35,
+        vy: -30 - Math.random() * 40,
+        life: 0.7,
+        maxLife: 0.7,
+        color: "rgba(240, 235, 225, 0.75)",
+      });
+    }
+
+    // Blowout condition (>= 176 kPa)
+    if (state.pressure >= 176) {
+      state.blowoutTimer = 3.2;
+      state.shakeTimer = 0.65;
+      state.pressure = 88;
+      for (let i = 0; i < 36; i++) {
+        const angle = -Math.PI * Math.random();
+        const spd = 60 + Math.random() * 140;
+        state.steamParticles.push({
+          x: 462,
+          y: GROUND_Y - 58,
+          vx: Math.cos(angle) * spd,
+          vy: Math.sin(angle) * spd,
+          life: 1.1,
+          maxLife: 1.1,
+          color: i % 2 === 0 ? "rgba(235, 225, 210, 0.9)" : "rgba(135, 181, 176, 0.9)",
+        });
+      }
+    }
+  }
+
+  if (state.shakeTimer > 0) {
+    state.shakeTimer = Math.max(0, state.shakeTimer - dt);
+  }
+
+  // Update steam / blowout particles
+  for (let i = state.steamParticles.length - 1; i >= 0; i--) {
+    const pt = state.steamParticles[i];
+    pt.x += pt.vx * dt;
+    pt.y += pt.vy * dt;
+    pt.vy += 90 * dt;
+    pt.life -= dt;
+    if (pt.life <= 0) state.steamParticles.splice(i, 1);
+  }
+
   updatePressureHUD();
 
   // Update dust motes
@@ -982,10 +1049,41 @@ function drawMosaicPressureSystem() {
   ctx.arc(gx, gy, 2.5, 0, Math.PI * 2);
   ctx.fillStyle = "#4a3b2c";
   ctx.fill();
+
+  // In-canvas warning beacon above manometer
+  if (state.blowoutTimer > 0) {
+    ctx.fillStyle = "#ff4d4d";
+    ctx.font = "bold 12px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("BLOWOUT!", gx, gy - 28);
+  } else if (p >= 160 || p < 95) {
+    const flash = Math.sin(state.time * 10) > 0;
+    if (flash) {
+      ctx.fillStyle = p >= 160 ? "#ff5c5c" : "#f5c26b";
+      ctx.font = "bold 11px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(p >= 160 ? "! HIGH !" : "! LOW !", gx, gy - 28);
+    }
+  }
+
+  // Draw steam / blowout spray particles
+  for (const pt of state.steamParticles) {
+    ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+    ctx.fillStyle = pt.color;
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
 }
 
 function render() {
   ctx.clearRect(0, 0, W, H);
+  ctx.save();
+  if (state.shakeTimer > 0) {
+    const mag = state.shakeTimer * 10;
+    ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+  }
 
   drawSky();
   drawRenaissanceDome();
@@ -1012,6 +1110,7 @@ function render() {
   drawSentries();
   drawTechnician();
   drawDust();
+  ctx.restore();
 
   if (state.paused) {
     ctx.fillStyle = "rgba(22, 18, 16, 0.65)";

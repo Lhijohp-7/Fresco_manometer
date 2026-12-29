@@ -85,6 +85,18 @@ body {
 .status-badge.high {
   background-color: #7a2828;
   color: #ffd0d0;
+  animation: pulseWarn 0.8s infinite alternate;
+}
+
+.status-badge.blowout {
+  background-color: #a81c1c;
+  color: #ffffff;
+  animation: pulseWarn 0.35s infinite alternate;
+}
+
+@keyframes pulseWarn {
+  from { opacity: 1; }
+  to { opacity: 0.55; }
 }
 
 #gameCanvas {
