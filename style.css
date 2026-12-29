@@ -94,6 +94,34 @@ body {
   animation: pulseWarn 0.35s infinite alternate;
 }
 
+.level-select {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lvl-btn {
+  background-color: #2f261e;
+  color: #c2b59b;
+  border: 1px solid #5c4936;
+  border-radius: 4px;
+  padding: 2px 7px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lvl-btn.active {
+  background-color: #634f3b;
+  color: #f3ead8;
+  border-color: #d4af37;
+}
+
+.lvl-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 @keyframes pulseWarn {
   from { opacity: 1; }
   to { opacity: 0.55; }

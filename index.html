@@ -9,7 +9,12 @@
 <body>
   <main class="game-wrapper">
     <header class="hud">
-      <div class="hud-item">Renaissance Dome &amp; Plasterworks</div>
+      <div class="hud-item level-select">
+        <span>Renaissance Dome</span>
+        <button id="lvl1Btn" type="button" class="lvl-btn active">L1</button>
+        <button id="lvl2Btn" type="button" class="lvl-btn" disabled>L2 🔒</button>
+        <button id="lvl3Btn" type="button" class="lvl-btn" disabled>L3 🔒</button>
+      </div>
       <div class="pressure-bar">
         <span>Mosaic Pressure: <strong id="pressureValue">120</strong> kPa</span>
         <span id="pressureStatus" class="status-badge optimal">Optimal</span>

@@ -5,6 +5,11 @@ const pressureStatusEl = document.getElementById("pressureStatus");
 const valveDownBtn = document.getElementById("valveDown");
 const valveUpBtn = document.getElementById("valveUp");
 const cureTimerEl = document.getElementById("cureTimer");
+const lvlBtns = [
+  document.getElementById("lvl1Btn"),
+  document.getElementById("lvl2Btn"),
+  document.getElementById("lvl3Btn"),
+];
 
 // --- Web Audio API Gameplay Sound Effects ---
 let audioCtx = null;
@@ -105,6 +110,7 @@ const state = {
   stepTimer: 0,
   level: {
     number: 1,
+    unlocked: Number(localStorage.getItem("fresco_unlocked_level")) || 1,
     name: "Level 1: The Dome's First Coat",
     optimalHold: 0,      // seconds held in optimal band
     optimalTarget: 5,
@@ -282,11 +288,17 @@ function adjustPressure(delta) {
     if (state.level.optimalHold >= state.level.optimalTarget && state.level.hoistUsed && allCured) {
       state.level.completed = true;
       state.level.showModal = true;
+      if (state.level.number < 3 && state.level.unlocked < state.level.number + 1) {
+        state.level.unlocked = state.level.number + 1;
+        localStorage.setItem("fresco_unlocked_level", String(state.level.unlocked));
+        updateLevelButtons();
+      }
       playSFX("alert");
     }
   }
 
   updatePressureHUD();
+  updateLevelButtons();
 }
 
 function updatePressureHUD() {
@@ -315,6 +327,25 @@ function updatePressureHUD() {
 
 valveDownBtn.addEventListener("click", () => adjustPressure(-10));
 valveUpBtn.addEventListener("click", () => adjustPressure(10));
+
+function updateLevelButtons() {
+  lvlBtns.forEach((btn, idx) => {
+    const num = idx + 1;
+    const isUnlocked = num <= state.level.unlocked;
+    btn.disabled = !isUnlocked;
+    btn.textContent = isUnlocked ? `L${num}` : `L${num} 🔒`;
+    btn.classList.toggle("active", num === state.level.number);
+  });
+}
+
+lvlBtns.forEach((btn, idx) => {
+  btn.addEventListener("click", () => {
+    const num = idx + 1;
+    if (num <= state.level.unlocked) resetLevel(num);
+  });
+});
+
+updateLevelButtons();
 
 window.addEventListener("keydown", (e) => {
   const k = e.key.toLowerCase();
@@ -371,6 +402,7 @@ function resetLevel(levelNum = 1) {
     s.suspicion = 0;
   }
   updatePressureHUD();
+  updateLevelButtons();
 }
 
 function getCanvasCoords(e) {
@@ -719,6 +751,11 @@ function update(dt) {
     if (state.level.optimalHold >= state.level.optimalTarget && state.level.hoistUsed && allCured) {
       state.level.completed = true;
       state.level.showModal = true;
+      if (state.level.number < 3 && state.level.unlocked < state.level.number + 1) {
+        state.level.unlocked = state.level.number + 1;
+        localStorage.setItem("fresco_unlocked_level", String(state.level.unlocked));
+        updateLevelButtons();
+      }
       playSFX("alert");
     }
   }
